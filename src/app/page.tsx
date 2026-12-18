@@ -42,12 +42,23 @@ export default function HomePage() {
         className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-500/10 px-3 py-1 text-xs font-medium tracking-wide text-amber-300 shadow-[0_0_20px_-8px_rgba(245,158,11,0.65)]">
+          <div className="mb-4 inline-flex items-center gap-2.5 rounded-xl border border-amber-400/30 bg-gradient-to-r from-red-950/45 via-[#141118]/90 to-amber-950/35 px-3.5 py-2 shadow-[0_0_26px_-10px_rgba(245,158,11,0.6)] sm:px-4 sm:py-2.5">
             <span
-              className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.95)]"
+              className="h-2.5 w-2.5 shrink-0 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)]"
               aria-hidden="true"
             />
-            VISION · Notatnik studiów
+            <span className="font-pixel text-lg font-bold tracking-[0.12em] text-amber-300 drop-shadow-[0_0_12px_rgba(245,158,11,0.45)] sm:text-xl">
+              VISION
+            </span>
+            <span
+              className="font-pixel text-base text-red-500/80"
+              aria-hidden="true"
+            >
+              ·
+            </span>
+            <span className="font-pixel text-sm font-medium tracking-wide text-zinc-200 sm:text-base">
+              Notatnik studiów
+            </span>
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">
