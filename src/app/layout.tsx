@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
 import { StudyProvider } from "@/context/StudyContext";
+import { FlyingVision } from "@/components/FlyingVision";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -38,7 +39,10 @@ export default function RootLayout({
       className={`${manrope.variable} ${spaceGrotesk.variable} dark`}
     >
       <body className="min-h-dvh bg-[#070709] font-sans text-zinc-100 antialiased selection:bg-red-600 selection:text-amber-100">
-        <StudyProvider>{children}</StudyProvider>
+        <StudyProvider>
+          <FlyingVision />
+          <div className="relative z-10">{children}</div>
+        </StudyProvider>
       </body>
     </html>
   );
