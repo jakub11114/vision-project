@@ -1,10 +1,11 @@
 export type SubjectColorId =
-  | "indigo"
-  | "emerald"
+  | "crimson"
   | "amber"
-  | "rose"
   | "sky"
+  | "emerald"
+  | "indigo"
   | "violet"
+  | "rose"
   | "teal"
   | "slate";
 
@@ -13,10 +14,12 @@ export interface SubjectColorOption {
   label: string;
   hex: string;
   barClass: string;
+  dotClass: string;
   softBgClass: string;
   badgeTextClass: string;
   borderClass: string;
   ringClass: string;
+  hoverBorderClass: string;
 }
 
 export interface Note {
@@ -36,90 +39,123 @@ export interface Subject {
 
 export const SUBJECT_COLORS: SubjectColorOption[] = [
   {
-    id: "indigo",
-    label: "Indygo",
-    hex: "#6366F1",
-    barClass: "bg-indigo-500",
-    softBgClass: "bg-indigo-50",
-    badgeTextClass: "text-indigo-700",
-    borderClass: "border-indigo-200/70",
-    ringClass: "ring-indigo-500",
+    id: "crimson",
+    label: "Karmazyn",
+    hex: "#DC2626",
+    barClass: "bg-gradient-to-r from-red-700 via-red-500 to-amber-500/80",
+    dotClass: "bg-red-500",
+    softBgClass: "bg-red-500/15",
+    badgeTextClass: "text-red-400",
+    borderClass: "border-red-500/30",
+    ringClass: "ring-red-500",
+    hoverBorderClass: "hover:border-red-500/45",
+  },
+  {
+    id: "amber",
+    label: "Złoto",
+    hex: "#F59E0B",
+    barClass: "bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300/80",
+    dotClass: "bg-amber-400",
+    softBgClass: "bg-amber-400/15",
+    badgeTextClass: "text-amber-300",
+    borderClass: "border-amber-400/30",
+    ringClass: "ring-amber-400",
+    hoverBorderClass: "hover:border-amber-400/45",
+  },
+  {
+    id: "sky",
+    label: "Arc Błękit",
+    hex: "#38BDF8",
+    barClass: "bg-gradient-to-r from-sky-600 via-cyan-400 to-sky-300/80",
+    dotClass: "bg-sky-400",
+    softBgClass: "bg-sky-400/15",
+    badgeTextClass: "text-sky-300",
+    borderClass: "border-sky-400/30",
+    ringClass: "ring-sky-400",
+    hoverBorderClass: "hover:border-sky-400/45",
   },
   {
     id: "emerald",
     label: "Szmaragd",
     hex: "#10B981",
-    barClass: "bg-emerald-500",
-    softBgClass: "bg-emerald-50",
-    badgeTextClass: "text-emerald-700",
-    borderClass: "border-emerald-200/70",
-    ringClass: "ring-emerald-500",
-  },
-  {
-    id: "amber",
-    label: "Bursztyn",
-    hex: "#F59E0B",
-    barClass: "bg-amber-500",
-    softBgClass: "bg-amber-50",
-    badgeTextClass: "text-amber-700",
-    borderClass: "border-amber-200/70",
-    ringClass: "ring-amber-500",
+    barClass: "bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300/80",
+    dotClass: "bg-emerald-400",
+    softBgClass: "bg-emerald-400/15",
+    badgeTextClass: "text-emerald-300",
+    borderClass: "border-emerald-400/30",
+    ringClass: "ring-emerald-400",
+    hoverBorderClass: "hover:border-emerald-400/45",
   },
   {
     id: "rose",
-    label: "Róż",
+    label: "Rubin",
     hex: "#F43F5E",
-    barClass: "bg-rose-500",
-    softBgClass: "bg-rose-50",
-    badgeTextClass: "text-rose-700",
-    borderClass: "border-rose-200/70",
+    barClass: "bg-gradient-to-r from-rose-700 via-rose-500 to-pink-400/80",
+    dotClass: "bg-rose-500",
+    softBgClass: "bg-rose-500/15",
+    badgeTextClass: "text-rose-300",
+    borderClass: "border-rose-500/30",
     ringClass: "ring-rose-500",
+    hoverBorderClass: "hover:border-rose-500/45",
   },
   {
-    id: "sky",
-    label: "Błękit",
-    hex: "#0EA5E9",
-    barClass: "bg-sky-500",
-    softBgClass: "bg-sky-50",
-    badgeTextClass: "text-sky-700",
-    borderClass: "border-sky-200/70",
-    ringClass: "ring-sky-500",
+    id: "indigo",
+    label: "Indygo",
+    hex: "#6366F1",
+    barClass: "bg-gradient-to-r from-indigo-600 via-indigo-400 to-blue-400/80",
+    dotClass: "bg-indigo-400",
+    softBgClass: "bg-indigo-500/15",
+    badgeTextClass: "text-indigo-300",
+    borderClass: "border-indigo-400/30",
+    ringClass: "ring-indigo-400",
+    hoverBorderClass: "hover:border-indigo-400/45",
   },
   {
     id: "violet",
     label: "Fiolet",
     hex: "#8B5CF6",
-    barClass: "bg-violet-500",
-    softBgClass: "bg-violet-50",
-    badgeTextClass: "text-violet-700",
-    borderClass: "border-violet-200/70",
-    ringClass: "ring-violet-500",
-  },
-  {
-    id: "teal",
-    label: "Morski",
-    hex: "#14B8A6",
-    barClass: "bg-teal-500",
-    softBgClass: "bg-teal-50",
-    badgeTextClass: "text-teal-700",
-    borderClass: "border-teal-200/70",
-    ringClass: "ring-teal-500",
+    barClass: "bg-gradient-to-r from-violet-600 via-purple-400 to-fuchsia-400/80",
+    dotClass: "bg-violet-400",
+    softBgClass: "bg-violet-500/15",
+    badgeTextClass: "text-violet-300",
+    borderClass: "border-violet-400/30",
+    ringClass: "ring-violet-400",
+    hoverBorderClass: "hover:border-violet-400/45",
   },
   {
     id: "slate",
-    label: "Grafit",
-    hex: "#475569",
-    barClass: "bg-slate-600",
-    softBgClass: "bg-slate-100",
-    badgeTextClass: "text-slate-700",
-    borderClass: "border-slate-200/80",
-    ringClass: "ring-slate-500",
+    label: "Tytan",
+    hex: "#94A3B8",
+    barClass: "bg-gradient-to-r from-zinc-600 via-zinc-400 to-amber-300/60",
+    dotClass: "bg-zinc-400",
+    softBgClass: "bg-zinc-400/15",
+    badgeTextClass: "text-zinc-300",
+    borderClass: "border-zinc-500/35",
+    ringClass: "ring-zinc-400",
+    hoverBorderClass: "hover:border-zinc-400/45",
   },
 ];
 
+const EXTRA_COLORS: Record<string, SubjectColorOption> = {
+  teal: {
+    id: "teal",
+    label: "Morski",
+    hex: "#14B8A6",
+    barClass: "bg-gradient-to-r from-teal-600 via-teal-400 to-cyan-300/80",
+    dotClass: "bg-teal-400",
+    softBgClass: "bg-teal-400/15",
+    badgeTextClass: "text-teal-300",
+    borderClass: "border-teal-400/30",
+    ringClass: "ring-teal-400",
+    hoverBorderClass: "hover:border-teal-400/45",
+  },
+};
+
 export function getSubjectColor(colorId: SubjectColorId): SubjectColorOption {
   return (
-    SUBJECT_COLORS.find((color) => color.id === colorId) ?? SUBJECT_COLORS[0]
+    SUBJECT_COLORS.find((color) => color.id === colorId) ??
+    EXTRA_COLORS[colorId] ??
+    SUBJECT_COLORS[0]
   );
 }
 

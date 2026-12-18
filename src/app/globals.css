@@ -6,13 +6,26 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #fafafa;
-    color: #171717;
+    background-color: #070709;
+    background-image:
+      radial-gradient(
+        70% 45% at 15% 0%,
+        rgba(220, 38, 38, 0.14) 0%,
+        rgba(220, 38, 38, 0) 65%
+      ),
+      radial-gradient(
+        55% 40% at 88% 4%,
+        rgba(245, 158, 11, 0.11) 0%,
+        rgba(245, 158, 11, 0) 60%
+      );
+    background-attachment: fixed;
+    color: #f4f4f5;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }

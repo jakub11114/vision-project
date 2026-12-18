@@ -27,16 +27,21 @@ export default function HomePage() {
         className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-neutral-200/80 bg-white px-3 py-1 text-xs font-medium text-neutral-600 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-            <GraduationCap className="h-3.5 w-3.5 text-neutral-800" />
-            Notatnik studiów
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-500/10 px-3 py-1 text-xs font-medium tracking-wide text-amber-300 shadow-[0_0_20px_-8px_rgba(245,158,11,0.65)]">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.95)]"
+              aria-hidden="true"
+            />
+            VISION · Notatnik studiów
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">
             Twoje przedmioty
           </h1>
 
-          <p className="mt-1.5 text-sm text-neutral-500">
+          <div className="mt-2 h-[2px] w-14 rounded-full bg-gradient-to-r from-red-600 via-amber-400 to-transparent" />
+
+          <p className="mt-2.5 text-sm text-zinc-400">
             {isLoaded
               ? `${formatSubjectsCount(subjects.length)} · ${formatNotesCount(totalNotes)}`
               : "Ładowanie materiałów..."}
@@ -48,9 +53,9 @@ export default function HomePage() {
           whileTap={{ scale: 0.97 }}
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 sm:w-auto sm:py-2.5"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-3 text-sm font-medium text-white shadow-[0_0_26px_-6px_rgba(220,38,38,0.8)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:via-red-500 hover:to-amber-600/90 hover:shadow-[0_0_32px_-6px_rgba(245,158,11,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709] sm:w-auto sm:py-2.5"
         >
-          <Plus className="h-4 w-4" strokeWidth={2.2} />
+          <Plus className="h-4 w-4 text-amber-200" strokeWidth={2.4} />
           Nowy przedmiot
         </motion.button>
       </motion.header>
@@ -61,7 +66,7 @@ export default function HomePage() {
           {[0, 1, 2].map((skeleton) => (
             <div
               key={skeleton}
-              className="h-44 animate-pulse rounded-2xl border border-neutral-200/70 bg-white"
+              className="h-44 animate-pulse rounded-2xl border border-white/[0.07] bg-[#101015]"
             />
           ))}
         </div>
@@ -69,24 +74,24 @@ export default function HomePage() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center"
+          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#101015]/80 px-6 py-16 text-center"
         >
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/10 text-amber-300">
             <GraduationCap className="h-6 w-6" />
           </div>
-          <h2 className="text-base font-semibold text-neutral-900">
+          <h2 className="text-base font-semibold text-zinc-100">
             Brak przedmiotów
           </h2>
-          <p className="mt-1 max-w-xs text-sm text-neutral-500">
+          <p className="mt-1 max-w-xs text-sm text-zinc-400">
             Dodaj swój pierwszy przedmiot, aby zacząć zbierać notatki z wykładów
             i ćwiczeń.
           </p>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 text-amber-200" />
             Dodaj pierwszy przedmiot
           </button>
         </motion.div>

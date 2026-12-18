@@ -16,7 +16,7 @@ const INITIAL_SUBJECTS: Subject[] = [
   {
     id: "algorytmy-i-struktury-danych",
     name: "Algorytmy i struktury danych",
-    color: "indigo",
+    color: "crimson",
     createdAt: "2026-10-02T09:00:00.000Z",
     notes: [
       {
@@ -38,7 +38,7 @@ const INITIAL_SUBJECTS: Subject[] = [
   {
     id: "analiza-matematyczna",
     name: "Analiza matematyczna",
-    color: "emerald",
+    color: "amber",
     createdAt: "2026-10-02T09:10:00.000Z",
     notes: [
       {
@@ -53,7 +53,7 @@ const INITIAL_SUBJECTS: Subject[] = [
   {
     id: "projektowanie-interfejsow",
     name: "Projektowanie interfejsów (UX/UI)",
-    color: "rose",
+    color: "sky",
     createdAt: "2026-10-02T09:20:00.000Z",
     notes: [
       {
