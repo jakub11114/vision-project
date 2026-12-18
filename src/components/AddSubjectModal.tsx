@@ -2,13 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, X } from "lucide-react";
-import { SUBJECT_COLORS, SubjectColorId } from "@/types/study";
+import { X } from "lucide-react";
 
 interface AddSubjectModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (name: string, color: SubjectColorId) => void;
+  onAdd: (name: string) => void;
 }
 
 export function AddSubjectModal({
@@ -17,7 +16,6 @@ export function AddSubjectModal({
   onAdd,
 }: AddSubjectModalProps) {
   const [name, setName] = useState("");
-  const [selectedColor, setSelectedColor] = useState<SubjectColorId>("crimson");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -33,9 +31,8 @@ export function AddSubjectModal({
     event.preventDefault();
     if (!name.trim()) return;
 
-    onAdd(name, selectedColor);
+    onAdd(name);
     setName("");
-    setSelectedColor("crimson");
     onClose();
   };
 
@@ -82,7 +79,7 @@ export function AddSubjectModal({
                     Nowy przedmiot
                   </h2>
                   <p className="mt-0.5 text-sm text-zinc-400">
-                    Nadaj nazwę i wybierz kolor karty.
+                    Podaj nazwę przedmiotu, aby utworzyć nową kartę.
                   </p>
                 </div>
                 <button
@@ -115,51 +112,7 @@ export function AddSubjectModal({
                   />
                 </div>
 
-                <div>
-                  <span className="mb-2.5 block text-sm font-medium text-zinc-300">
-                    Kolor
-                  </span>
-                  <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-8 sm:gap-2">
-                    {SUBJECT_COLORS.map((color) => {
-                      const isSelected = selectedColor === color.id;
-                      return (
-                        <button
-                          key={color.id}
-                          type="button"
-                          onClick={() => setSelectedColor(color.id)}
-                          title={color.label}
-                          aria-label={`Wybierz kolor ${color.label}`}
-                          aria-pressed={isSelected}
-                          className="relative flex h-11 w-full items-center justify-center rounded-xl transition-transform active:scale-95 sm:h-10"
-                        >
-                          {isSelected && (
-                            <motion.span
-                              layoutId="selectedColorRing"
-                              transition={{
-                                type: "spring",
-                                stiffness: 450,
-                                damping: 32,
-                              }}
-                              className={`absolute inset-0 rounded-xl ring-2 ring-offset-2 ring-offset-[#101015] ${color.ringClass}`}
-                            />
-                          )}
-                          <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-full ${color.dotClass} shadow-sm`}
-                          >
-                            {isSelected && (
-                              <Check
-                                className="h-4 w-4 text-zinc-950"
-                                strokeWidth={2.8}
-                              />
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                   <button
                     type="button"
                     onClick={onClose}

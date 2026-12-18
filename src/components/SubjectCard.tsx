@@ -3,11 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, BookOpen, FileText } from "lucide-react";
-import {
-  Subject,
-  formatNotesCount,
-  getSubjectColor,
-} from "@/types/study";
+import { Subject, formatNotesCount } from "@/types/study";
 
 interface SubjectCardProps {
   subject: Subject;
@@ -15,8 +11,6 @@ interface SubjectCardProps {
 }
 
 export function SubjectCard({ subject, index }: SubjectCardProps) {
-  const color = getSubjectColor(subject.color);
-
   return (
     <motion.div
       layout
@@ -33,17 +27,15 @@ export function SubjectCard({ subject, index }: SubjectCardProps) {
     >
       <Link
         href={`/subject/${subject.id}`}
-        className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101015]/90 backdrop-blur-md shadow-[0_8px_30px_-12px_rgba(0,0,0,0.75)] transition-all duration-200 ${color.hoverBorderClass} hover:bg-[#14141b] hover:shadow-[0_14px_38px_-14px_rgba(220,38,38,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709]`}
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101015]/90 backdrop-blur-md shadow-[0_8px_30px_-12px_rgba(0,0,0,0.75)] transition-all duration-200 hover:border-amber-400/35 hover:bg-[#14141b] hover:shadow-[0_14px_38px_-14px_rgba(220,38,38,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709]"
       >
-        {/* Górny metaliczny pasek w kolorze przedmiotu */}
-        <div className={`h-1 w-full ${color.barClass}`} />
+        {/* Spójny czerwono-złoty akcent górny */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400/85 to-red-800/40 opacity-80 transition-opacity duration-200 group-hover:opacity-100" />
 
         <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
           <div>
             <div className="mb-4 flex items-start justify-between gap-3">
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-xl border ${color.softBgClass} ${color.borderClass} ${color.badgeTextClass}`}
-              >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/25 bg-gradient-to-br from-red-500/15 to-amber-500/10 text-amber-300 transition-colors duration-200 group-hover:border-amber-400/45 group-hover:text-amber-200">
                 <BookOpen className="h-5 w-5" strokeWidth={1.8} />
               </div>
 
@@ -59,16 +51,12 @@ export function SubjectCard({ subject, index }: SubjectCardProps) {
 
           <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4 text-xs font-medium text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-zinc-500" />
+              <FileText className="h-3.5 w-3.5 text-amber-400/75" />
               {formatNotesCount(subject.notes.length)}
             </span>
 
-            <span className="inline-flex items-center gap-1.5 text-zinc-400">
-              <span
-                className={`h-2 w-2 rounded-full ${color.dotClass} shadow-[0_0_8px_currentColor]`}
-                aria-hidden="true"
-              />
-              {color.label}
+            <span className="text-zinc-500 transition-colors duration-200 group-hover:text-amber-300">
+              Otwórz
             </span>
           </div>
         </div>

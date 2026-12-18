@@ -3,12 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import { SubjectColorOption } from "@/types/study";
 
 interface AddNoteModalProps {
   isOpen: boolean;
   subjectName: string;
-  color: SubjectColorOption;
   onClose: () => void;
   onAdd: (title: string, content: string) => void;
 }
@@ -16,7 +14,6 @@ interface AddNoteModalProps {
 export function AddNoteModal({
   isOpen,
   subjectName,
-  color,
   onClose,
   onAdd,
 }: AddNoteModalProps) {
@@ -80,9 +77,9 @@ export function AddNoteModal({
 
               <div className="mb-5 flex items-start justify-between gap-3">
                 <div>
-                  <div className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+                  <div className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-amber-300/90">
                     <span
-                      className={`h-2 w-2 rounded-full ${color.dotClass}`}
+                      className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
                       aria-hidden="true"
                     />
                     {subjectName}

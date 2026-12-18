@@ -112,8 +112,8 @@ export default function HomePage() {
       <AddSubjectModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onAdd={(name, color) => {
-          addSubject(name, color);
+        onAdd={(name) => {
+          addSubject(name);
         }}
       />
     </main>

@@ -8,7 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import { MotionConfig } from "framer-motion";
-import { Subject, SubjectColorId } from "@/types/study";
+import { Subject } from "@/types/study";
 
 const STORAGE_KEY = "studia-notes-v1";
 
@@ -16,7 +16,6 @@ const INITIAL_SUBJECTS: Subject[] = [
   {
     id: "algorytmy-i-struktury-danych",
     name: "Algorytmy i struktury danych",
-    color: "crimson",
     createdAt: "2026-10-02T09:00:00.000Z",
     notes: [
       {
@@ -38,7 +37,6 @@ const INITIAL_SUBJECTS: Subject[] = [
   {
     id: "analiza-matematyczna",
     name: "Analiza matematyczna",
-    color: "amber",
     createdAt: "2026-10-02T09:10:00.000Z",
     notes: [
       {
@@ -53,7 +51,6 @@ const INITIAL_SUBJECTS: Subject[] = [
   {
     id: "projektowanie-interfejsow",
     name: "Projektowanie interfejsów (UX/UI)",
-    color: "sky",
     createdAt: "2026-10-02T09:20:00.000Z",
     notes: [
       {
@@ -70,7 +67,7 @@ const INITIAL_SUBJECTS: Subject[] = [
 interface StudyContextValue {
   subjects: Subject[];
   isLoaded: boolean;
-  addSubject: (name: string, color: SubjectColorId) => Subject;
+  addSubject: (name: string) => Subject;
   addNote: (subjectId: string, title: string, content: string) => void;
   getSubjectById: (id: string) => Subject | undefined;
 }
@@ -88,7 +85,6 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Odczyt danych z localStorage po załadowaniu w przeglądarce
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -109,30 +105,25 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Automatyczny zapis do localStorage po każdej zmianie
   useEffect(() => {
     if (!isLoaded) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
     } catch {
-      // Ignoruj błędy np. w trybie prywatnym z pełną pamięcią
+      // Ignoruj błędy zapisu w trybie prywatnym
     }
   }, [subjects, isLoaded]);
 
-  const addSubject = useCallback(
-    (name: string, color: SubjectColorId): Subject => {
-      const newSubject: Subject = {
-        id: generateId("subj"),
-        name: name.trim(),
-        color,
-        notes: [],
-        createdAt: new Date().toISOString(),
-      };
-      setSubjects((prev) => [newSubject, ...prev]);
-      return newSubject;
-    },
-    []
-  );
+  const addSubject = useCallback((name: string): Subject => {
+    const newSubject: Subject = {
+      id: generateId("subj"),
+      name: name.trim(),
+      notes: [],
+      createdAt: new Date().toISOString(),
+    };
+    setSubjects((prev) => [newSubject, ...prev]);
+    return newSubject;
+  }, []);
 
   const addNote = useCallback(
     (subjectId: string, title: string, content: string) => {

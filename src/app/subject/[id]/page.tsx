@@ -13,11 +13,7 @@ import {
 } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
 import { AddNoteModal } from "@/components/AddNoteModal";
-import {
-  formatNotesCount,
-  formatPolishDate,
-  getSubjectColor,
-} from "@/types/study";
+import { formatNotesCount, formatPolishDate } from "@/types/study";
 
 export default function SubjectDetailPage() {
   const params = useParams<{ id: string }>();
@@ -67,8 +63,6 @@ export default function SubjectDetailPage() {
     );
   }
 
-  const color = getSubjectColor(subject.color);
-
   return (
     <main className="mx-auto min-h-dvh max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       {/* Przycisk powrotu */}
@@ -94,13 +88,11 @@ export default function SubjectDetailPage() {
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="mb-8 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101015]/90 backdrop-blur-md shadow-[0_12px_38px_-14px_rgba(0,0,0,0.85)]"
       >
-        <div className={`h-1.5 w-full ${color.barClass}`} />
+        <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-800/40" />
 
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
           <div className="flex items-start gap-4">
-            <div
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${color.softBgClass} ${color.borderClass} ${color.badgeTextClass}`}
-            >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/25 bg-gradient-to-br from-red-500/15 to-amber-500/10 text-amber-300">
               <BookOpen className="h-6 w-6" strokeWidth={1.8} />
             </div>
 
@@ -108,21 +100,9 @@ export default function SubjectDetailPage() {
               <h1 className="text-xl font-bold tracking-tight text-zinc-50 sm:text-2xl">
                 {subject.name}
               </h1>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <FileText className="h-3.5 w-3.5 text-zinc-500" />
-                  {formatNotesCount(subject.notes.length)}
-                </span>
-                <span aria-hidden="true" className="text-zinc-600">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 rounded-full ${color.dotClass} shadow-[0_0_8px_currentColor]`}
-                    aria-hidden="true"
-                  />
-                  {color.label}
-                </span>
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+                <FileText className="h-3.5 w-3.5 text-amber-400/75" />
+                {formatNotesCount(subject.notes.length)}
               </div>
             </div>
           </div>
@@ -147,9 +127,7 @@ export default function SubjectDetailPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#101015]/80 px-6 py-16 text-center"
         >
-          <div
-            className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border ${color.softBgClass} ${color.borderClass} ${color.badgeTextClass}`}
-          >
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-gradient-to-br from-red-500/15 to-amber-500/10 text-amber-300">
             <FileText className="h-6 w-6" />
           </div>
           <h2 className="text-base font-semibold text-zinc-100">
@@ -220,7 +198,6 @@ export default function SubjectDetailPage() {
       <AddNoteModal
         isOpen={isModalOpen}
         subjectName={subject.name}
-        color={color}
         onClose={() => setIsModalOpen(false)}
         onAdd={(title, content) => {
           addNote(subject.id, title, content);
