@@ -8,7 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import { MotionConfig } from "framer-motion";
-import { supabase } from "@/lib/supabase";
+import { getSupabaseClient } from "@/lib/supabase";
 import { Note, Subject } from "@/types/study";
 
 interface DbNoteRow {
@@ -97,10 +97,9 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const clearError = useCallback(() => setError(null), []);
 
   const refreshSubjects = useCallback(async () => {
+    const { client: supabase, configError } = getSupabaseClient();
     if (!supabase) {
-      setError(
-        "Brak konfiguracji Supabase. Upewnij się, że zmienne NEXT_PUBLIC_SUPABASE_URL i NEXT_PUBLIC_SUPABASE_ANON_KEY są ustawione w .env.local lub w ustawieniach Vercel."
-      );
+      setError(configError ?? "Brak konfiguracji Supabase.");
       setIsLoaded(true);
       return;
     }
@@ -129,7 +128,12 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const addSubject = useCallback(
     async (name: string): Promise<Subject | null> => {
       const trimmed = name.trim();
-      if (!trimmed || !supabase) return null;
+      const { client: supabase, configError } = getSupabaseClient();
+      if (!trimmed) return null;
+      if (!supabase) {
+        setError(configError ?? "Brak konfiguracji Supabase.");
+        return null;
+      }
 
       setError(null);
       const { data, error: insertError } = await supabase
@@ -140,7 +144,9 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
 
       if (insertError || !data) {
         setError(
-          formatSupabaseError(insertError ?? { message: "Nie udało się dodać przedmiotu." })
+          formatSupabaseError(
+            insertError ?? { message: "Nie udało się dodać przedmiotu." }
+          )
         );
         return null;
       }
@@ -160,7 +166,12 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const updateSubject = useCallback(
     async (subjectId: string, name: string): Promise<boolean> => {
       const trimmed = name.trim();
-      if (!trimmed || !supabase) return false;
+      const { client: supabase, configError } = getSupabaseClient();
+      if (!trimmed) return false;
+      if (!supabase) {
+        setError(configError ?? "Brak konfiguracji Supabase.");
+        return false;
+      }
 
       setError(null);
       const { error: updateError } = await supabase
@@ -185,7 +196,11 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
 
   const deleteSubject = useCallback(
     async (subjectId: string): Promise<boolean> => {
-      if (!supabase) return false;
+      const { client: supabase, configError } = getSupabaseClient();
+      if (!supabase) {
+        setError(configError ?? "Brak konfiguracji Supabase.");
+        return false;
+      }
 
       setError(null);
       const { error: deleteError } = await supabase
@@ -210,7 +225,11 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       title: string,
       content: string
     ): Promise<boolean> => {
-      if (!supabase) return false;
+      const { client: supabase, configError } = getSupabaseClient();
+      if (!supabase) {
+        setError(configError ?? "Brak konfiguracji Supabase.");
+        return false;
+      }
 
       const cleanTitle = title.trim() || "Notatka bez tytułu";
       const cleanContent = content.trim();
@@ -228,7 +247,9 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
 
       if (insertError || !data) {
         setError(
-          formatSupabaseError(insertError ?? { message: "Nie udało się zapisać notatki." })
+          formatSupabaseError(
+            insertError ?? { message: "Nie udało się zapisać notatki." }
+          )
         );
         return false;
       }
@@ -253,7 +274,11 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       title: string,
       content: string
     ): Promise<boolean> => {
-      if (!supabase) return false;
+      const { client: supabase, configError } = getSupabaseClient();
+      if (!supabase) {
+        setError(configError ?? "Brak konfiguracji Supabase.");
+        return false;
+      }
 
       const nextTitle = title.trim() || "Notatka bez tytułu";
       const nextContent = content.trim();
@@ -290,7 +315,11 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
 
   const deleteNote = useCallback(
     async (subjectId: string, noteId: string): Promise<boolean> => {
-      if (!supabase) return false;
+      const { client: supabase, configError } = getSupabaseClient();
+      if (!supabase) {
+        setError(configError ?? "Brak konfiguracji Supabase.");
+        return false;
+      }
 
       setError(null);
       const { error: deleteError } = await supabase
