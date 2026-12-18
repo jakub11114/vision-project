@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Manrope, Space_Grotesk } from "next/font/google";
 import { StudyProvider } from "@/context/StudyContext";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const manrope = Manrope({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
@@ -27,7 +33,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pl" className={`${plusJakartaSans.variable} dark`}>
+    <html
+      lang="pl"
+      className={`${manrope.variable} ${spaceGrotesk.variable} dark`}
+    >
       <body className="min-h-dvh bg-[#070709] font-sans text-zinc-100 antialiased selection:bg-red-600 selection:text-amber-100">
         <StudyProvider>{children}</StudyProvider>
       </body>
