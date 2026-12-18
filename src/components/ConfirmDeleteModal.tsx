@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Trash2, X } from "lucide-react";
 
@@ -10,7 +10,7 @@ interface ConfirmDeleteModalProps {
   description: string;
   confirmLabel?: string;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => Promise<unknown> | void;
 }
 
 export function ConfirmDeleteModal({
@@ -21,15 +21,34 @@ export function ConfirmDeleteModal({
   onClose,
   onConfirm,
 }: ConfirmDeleteModalProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsDeleting(false);
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !isDeleting) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isDeleting, onClose]);
+
+  const handleConfirm = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await onConfirm();
+      onClose();
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -45,7 +64,7 @@ export function ConfirmDeleteModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            onClick={onClose}
+            onClick={() => !isDeleting && onClose()}
             className="fixed inset-0 bg-black/75 backdrop-blur-xs"
           />
 
@@ -68,9 +87,10 @@ export function ConfirmDeleteModal({
 
                 <button
                   type="button"
+                  disabled={isDeleting}
                   onClick={onClose}
                   aria-label="Zamknij"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200 disabled:opacity-40"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -89,20 +109,19 @@ export function ConfirmDeleteModal({
               <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
+                  disabled={isDeleting}
                   onClick={onClose}
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] sm:w-auto"
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] disabled:opacity-40 sm:w-auto"
                 >
                   Anuluj
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    onConfirm();
-                    onClose();
-                  }}
-                  className="w-full rounded-xl border border-red-400/40 bg-gradient-to-r from-red-700 to-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.8)] transition-all hover:from-red-600 hover:to-red-500 active:scale-[0.99] sm:w-auto"
+                  disabled={isDeleting}
+                  onClick={handleConfirm}
+                  className="w-full rounded-xl border border-red-400/40 bg-gradient-to-r from-red-700 to-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.8)] transition-all hover:from-red-600 hover:to-red-500 active:scale-[0.99] disabled:opacity-40 sm:w-auto"
                 >
-                  {confirmLabel}
+                  {isDeleting ? "Usuwanie..." : confirmLabel}
                 </button>
               </div>
             </div>

@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Clock,
   FileText,
   Plus,
+  RefreshCw,
 } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
 import { AddNoteModal } from "@/components/AddNoteModal";
@@ -23,6 +25,8 @@ export default function SubjectDetailPage() {
   const router = useRouter();
   const {
     isLoaded,
+    error,
+    refreshSubjects,
     getSubjectById,
     updateSubject,
     deleteSubject,
@@ -68,8 +72,8 @@ export default function SubjectDetailPage() {
           Nie znaleziono przedmiotu
         </h1>
         <p className="mt-1.5 max-w-sm text-sm text-zinc-400">
-          Ten przedmiot nie istnieje w pamięci przeglądarki albo został
-          usunięty.
+          {error ??
+            "Ten przedmiot nie istnieje w bazie danych albo został usunięty."}
         </p>
         <Link
           href="/"
@@ -99,6 +103,28 @@ export default function SubjectDetailPage() {
           Wszystkie przedmioty
         </Link>
       </motion.div>
+
+      {/* Baner błędu połączenia */}
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 flex flex-col gap-3 rounded-2xl border border-red-500/30 bg-red-950/35 p-4 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <p className="leading-relaxed">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshSubjects()}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:bg-white/10"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Odśwież
+          </button>
+        </motion.div>
+      )}
 
       {/* Karta nagłówka przedmiotu */}
       <motion.header
@@ -253,8 +279,8 @@ export default function SubjectDetailPage() {
         mode="create"
         subjectName={subject.name}
         onClose={() => setIsCreateNoteOpen(false)}
-        onSave={(title, content) => {
-          addNote(subject.id, title, content);
+        onSave={async (title, content) => {
+          await addNote(subject.id, title, content);
         }}
       />
 
@@ -266,9 +292,9 @@ export default function SubjectDetailPage() {
         initialTitle={editingNote?.title ?? ""}
         initialContent={editingNote?.content ?? ""}
         onClose={() => setEditingNote(null)}
-        onSave={(title, content) => {
+        onSave={async (title, content) => {
           if (editingNote) {
-            updateNote(subject.id, editingNote.id, title, content);
+            await updateNote(subject.id, editingNote.id, title, content);
           }
         }}
       />
@@ -279,8 +305,8 @@ export default function SubjectDetailPage() {
         mode="edit"
         initialName={subject.name}
         onClose={() => setIsEditingSubject(false)}
-        onSave={(name) => {
-          updateSubject(subject.id, name);
+        onSave={async (name) => {
+          await updateSubject(subject.id, name);
         }}
       />
 
@@ -290,14 +316,14 @@ export default function SubjectDetailPage() {
         title="Usunąć notatkę?"
         description={
           deletingNote
-            ? `Notatka „${deletingNote.title}” zostanie trwale usunięta.`
+            ? `Notatka „${deletingNote.title}” zostanie trwale usunięta z bazy danych.`
             : ""
         }
         confirmLabel="Usuń notatkę"
         onClose={() => setDeletingNote(null)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (deletingNote) {
-            deleteNote(subject.id, deletingNote.id);
+            await deleteNote(subject.id, deletingNote.id);
           }
         }}
       />
@@ -308,14 +334,16 @@ export default function SubjectDetailPage() {
         title="Usunąć przedmiot?"
         description={
           subject.notes.length > 0
-            ? `Przedmiot „${subject.name}” oraz wszystkie jego notatki (${formatNotesCount(subject.notes.length)}) zostaną trwale usunięte.`
-            : `Przedmiot „${subject.name}” zostanie trwale usunięty.`
+            ? `Przedmiot „${subject.name}” oraz wszystkie jego notatki (${formatNotesCount(subject.notes.length)}) zostaną trwale usunięte z bazy danych.`
+            : `Przedmiot „${subject.name}” zostanie trwale usunięty z bazy danych.`
         }
         confirmLabel="Usuń przedmiot"
         onClose={() => setIsDeletingSubject(false)}
-        onConfirm={() => {
-          deleteSubject(subject.id);
-          router.push("/");
+        onConfirm={async () => {
+          const ok = await deleteSubject(subject.id);
+          if (ok) {
+            router.push("/");
+          }
         }}
       />
     </main>

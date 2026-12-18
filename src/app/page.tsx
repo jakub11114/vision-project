@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { GraduationCap, Plus } from "lucide-react";
+import { AlertTriangle, GraduationCap, Plus, RefreshCw } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
 import { SubjectCard } from "@/components/SubjectCard";
 import { AddSubjectModal } from "@/components/AddSubjectModal";
@@ -14,8 +14,15 @@ import {
 } from "@/types/study";
 
 export default function HomePage() {
-  const { subjects, isLoaded, addSubject, updateSubject, deleteSubject } =
-    useStudy();
+  const {
+    subjects,
+    isLoaded,
+    error,
+    refreshSubjects,
+    addSubject,
+    updateSubject,
+    deleteSubject,
+  } = useStudy();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [deletingSubject, setDeletingSubject] = useState<Subject | null>(null);
@@ -52,7 +59,7 @@ export default function HomePage() {
           <p className="mt-2.5 text-sm text-zinc-400">
             {isLoaded
               ? `${formatSubjectsCount(subjects.length)} · ${formatNotesCount(totalNotes)}`
-              : "Ładowanie materiałów..."}
+              : "Łączenie z bazą danych..."}
           </p>
         </div>
 
@@ -67,6 +74,28 @@ export default function HomePage() {
           Nowy przedmiot
         </motion.button>
       </motion.header>
+
+      {/* Baner błędu połączenia z Supabase */}
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 flex flex-col gap-3 rounded-2xl border border-red-500/30 bg-red-950/35 p-4 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <p className="leading-relaxed">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshSubjects()}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:bg-white/10"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Odśwież
+          </button>
+        </motion.div>
+      )}
 
       {/* Siatka kart przedmiotów */}
       {!isLoaded ? (
@@ -91,8 +120,8 @@ export default function HomePage() {
             Brak przedmiotów
           </h2>
           <p className="mt-1 max-w-xs text-sm text-zinc-400">
-            Dodaj swój pierwszy przedmiot, aby zacząć zbierać notatki z wykładów
-            i ćwiczeń.
+            Dodaj swój pierwszy przedmiot, aby zacząć zapisywać notatki w bazie
+            Supabase.
           </p>
           <button
             type="button"
@@ -128,8 +157,8 @@ export default function HomePage() {
         isOpen={isCreateModalOpen}
         mode="create"
         onClose={() => setIsCreateModalOpen(false)}
-        onSave={(name) => {
-          addSubject(name);
+        onSave={async (name) => {
+          await addSubject(name);
         }}
       />
 
@@ -139,9 +168,9 @@ export default function HomePage() {
         mode="edit"
         initialName={editingSubject?.name ?? ""}
         onClose={() => setEditingSubject(null)}
-        onSave={(name) => {
+        onSave={async (name) => {
           if (editingSubject) {
-            updateSubject(editingSubject.id, name);
+            await updateSubject(editingSubject.id, name);
           }
         }}
       />
@@ -153,15 +182,15 @@ export default function HomePage() {
         description={
           deletingSubject
             ? deletingSubject.notes.length > 0
-              ? `Przedmiot „${deletingSubject.name}” oraz wszystkie jego notatki (${formatNotesCount(deletingSubject.notes.length)}) zostaną trwale usunięte.`
-              : `Przedmiot „${deletingSubject.name}” zostanie trwale usunięty.`
+              ? `Przedmiot „${deletingSubject.name}” oraz wszystkie jego notatki (${formatNotesCount(deletingSubject.notes.length)}) zostaną trwale usunięte z bazy danych.`
+              : `Przedmiot „${deletingSubject.name}” zostanie trwale usunięty z bazy danych.`
             : ""
         }
         confirmLabel="Usuń przedmiot"
         onClose={() => setDeletingSubject(null)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (deletingSubject) {
-            deleteSubject(deletingSubject.id);
+            await deleteSubject(deletingSubject.id);
           }
         }}
       />

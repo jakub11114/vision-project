@@ -11,7 +11,7 @@ interface AddNoteModalProps {
   initialTitle?: string;
   initialContent?: string;
   onClose: () => void;
-  onSave: (title: string, content: string) => void;
+  onSave: (title: string, content: string) => Promise<unknown> | void;
 }
 
 export function AddNoteModal({
@@ -25,11 +25,13 @@ export function AddNoteModal({
 }: AddNoteModalProps) {
   const [title, setTitle] = useState(initialTitle);
   const [content, setContent] = useState(initialContent);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setTitle(initialTitle);
       setContent(initialContent);
+      setIsSaving(false);
     }
   }, [isOpen, initialTitle, initialContent]);
 
@@ -37,23 +39,28 @@ export function AddNoteModal({
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !isSaving) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isSaving, onClose]);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!title.trim() && !content.trim()) return;
+    if ((!title.trim() && !content.trim()) || isSaving) return;
 
-    onSave(title.trim() || "Notatka bez tytułu", content.trim());
-    setTitle("");
-    setContent("");
-    onClose();
+    setIsSaving(true);
+    try {
+      await onSave(title.trim() || "Notatka bez tytułu", content.trim());
+      setTitle("");
+      setContent("");
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const canSubmit = Boolean(title.trim() || content.trim());
+  const canSubmit = Boolean(title.trim() || content.trim()) && !isSaving;
   const isEdit = mode === "edit";
 
   return (
@@ -65,17 +72,15 @@ export function AddNoteModal({
           aria-modal="true"
           aria-labelledby="note-modal-title"
         >
-          {/* Przyciemnione tło */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={onClose}
+            onClick={() => !isSaving && onClose()}
             className="fixed inset-0 bg-black/75 backdrop-blur-xs"
           />
 
-          {/* Okno dialogowe / bottom sheet */}
           <motion.div
             initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -83,7 +88,6 @@ export function AddNoteModal({
             transition={{ type: "spring", damping: 28, stiffness: 360 }}
             className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-3xl border border-white/10 bg-[#101015] shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:rounded-2xl"
           >
-            {/* Czerwono-złoty akcent górny */}
             <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-700" />
 
             <div className="p-6 pb-8 sm:pb-6">
@@ -107,9 +111,10 @@ export function AddNoteModal({
                 </div>
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={onClose}
                   aria-label="Zamknij"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200 disabled:opacity-40"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -127,11 +132,12 @@ export function AddNoteModal({
                     id="note-title"
                     type="text"
                     autoFocus
+                    disabled={isSaving}
                     maxLength={120}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="np. Wykład 4 — Zapytania SQL i indeksy"
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 sm:text-sm"
+                    className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 disabled:opacity-60 sm:text-sm"
                   />
                 </div>
 
@@ -145,18 +151,20 @@ export function AddNoteModal({
                   <textarea
                     id="note-content"
                     rows={6}
+                    disabled={isSaving}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Zapisz najważniejsze pojęcia, wzory, definicje albo pytania na egzamin..."
-                    className="w-full resize-y rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base leading-relaxed text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 sm:text-sm"
+                    className="w-full resize-y rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base leading-relaxed text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 disabled:opacity-60 sm:text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                   <button
                     type="button"
+                    disabled={isSaving}
                     onClick={onClose}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] sm:w-auto"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] disabled:opacity-40 sm:w-auto"
                   >
                     Anuluj
                   </button>
@@ -165,7 +173,11 @@ export function AddNoteModal({
                     disabled={!canSubmit}
                     className="w-full rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:to-amber-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                   >
-                    {isEdit ? "Zapisz zmiany" : "Zapisz notatkę"}
+                    {isSaving
+                      ? "Zapisywanie..."
+                      : isEdit
+                        ? "Zapisz zmiany"
+                        : "Zapisz notatkę"}
                   </button>
                 </div>
               </form>

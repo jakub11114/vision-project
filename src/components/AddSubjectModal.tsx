@@ -9,7 +9,7 @@ interface AddSubjectModalProps {
   mode?: "create" | "edit";
   initialName?: string;
   onClose: () => void;
-  onSave: (name: string) => void;
+  onSave: (name: string) => Promise<unknown> | void;
 }
 
 export function AddSubjectModal({
@@ -20,10 +20,12 @@ export function AddSubjectModal({
   onSave,
 }: AddSubjectModalProps) {
   const [name, setName] = useState(initialName);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setName(initialName);
+      setIsSaving(false);
     }
   }, [isOpen, initialName]);
 
@@ -31,19 +33,24 @@ export function AddSubjectModal({
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !isSaving) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isSaving, onClose]);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || isSaving) return;
 
-    onSave(name);
-    setName("");
-    onClose();
+    setIsSaving(true);
+    try {
+      await onSave(name);
+      setName("");
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const isEdit = mode === "edit";
@@ -57,17 +64,15 @@ export function AddSubjectModal({
           aria-modal="true"
           aria-labelledby="subject-modal-title"
         >
-          {/* Przyciemnione tło */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={onClose}
+            onClick={() => !isSaving && onClose()}
             className="fixed inset-0 bg-black/75 backdrop-blur-xs"
           />
 
-          {/* Okno dialogowe / bottom sheet na telefonie */}
           <motion.div
             initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -75,11 +80,9 @@ export function AddSubjectModal({
             transition={{ type: "spring", damping: 28, stiffness: 360 }}
             className="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl border border-white/10 bg-[#101015] shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:rounded-2xl"
           >
-            {/* Czerwono-złoty akcent górny */}
             <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-700" />
 
             <div className="p-6 pb-8 sm:pb-6">
-              {/* Uchwyt wizualny na telefonie */}
               <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-zinc-700 sm:hidden" />
 
               <div className="mb-5 flex items-center justify-between">
@@ -98,9 +101,10 @@ export function AddSubjectModal({
                 </div>
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={onClose}
                   aria-label="Zamknij"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200 disabled:opacity-40"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -118,28 +122,34 @@ export function AddSubjectModal({
                     id="subject-name"
                     type="text"
                     autoFocus
+                    disabled={isSaving}
                     maxLength={80}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="np. Bazy danych, Fizyka, Statystyka..."
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 sm:text-sm"
+                    className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 disabled:opacity-60 sm:text-sm"
                   />
                 </div>
 
                 <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                   <button
                     type="button"
+                    disabled={isSaving}
                     onClick={onClose}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] sm:w-auto"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] disabled:opacity-40 sm:w-auto"
                   >
                     Anuluj
                   </button>
                   <button
                     type="submit"
-                    disabled={!name.trim()}
+                    disabled={!name.trim() || isSaving}
                     className="w-full rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:to-amber-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                   >
-                    {isEdit ? "Zapisz zmiany" : "Dodaj przedmiot"}
+                    {isSaving
+                      ? "Zapisywanie..."
+                      : isEdit
+                        ? "Zapisz zmiany"
+                        : "Dodaj przedmiot"}
                   </button>
                 </div>
               </form>
