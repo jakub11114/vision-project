@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -13,12 +13,31 @@ import {
 } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
 import { AddNoteModal } from "@/components/AddNoteModal";
-import { formatNotesCount, formatPolishDate } from "@/types/study";
+import { AddSubjectModal } from "@/components/AddSubjectModal";
+import { ActionMenu } from "@/components/ActionMenu";
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
+import { Note, formatNotesCount, formatPolishDate } from "@/types/study";
 
 export default function SubjectDetailPage() {
   const params = useParams<{ id: string }>();
-  const { isLoaded, getSubjectById, addNote } = useStudy();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const router = useRouter();
+  const {
+    isLoaded,
+    getSubjectById,
+    updateSubject,
+    deleteSubject,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useStudy();
+
+  const [isCreateNoteOpen, setIsCreateNoteOpen] = useState(false);
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [deletingNote, setDeletingNote] = useState<Note | null>(null);
+  const [isEditingSubject, setIsEditingSubject] = useState(false);
+  const [isDeletingSubject, setIsDeletingSubject] = useState(false);
+  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
+  const [openNoteMenuId, setOpenNoteMenuId] = useState<string | null>(null);
 
   const subject = params?.id ? getSubjectById(params.id) : undefined;
 
@@ -49,8 +68,8 @@ export default function SubjectDetailPage() {
           Nie znaleziono przedmiotu
         </h1>
         <p className="mt-1.5 max-w-sm text-sm text-zinc-400">
-          Ten przedmiot nie istnieje w pamięci przeglądarki albo adres został
-          zmieniony.
+          Ten przedmiot nie istnieje w pamięci przeglądarki albo został
+          usunięty.
         </p>
         <Link
           href="/"
@@ -86,12 +105,26 @@ export default function SubjectDetailPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="mb-8 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101015]/90 backdrop-blur-md shadow-[0_12px_38px_-14px_rgba(0,0,0,0.85)]"
+        className={`relative mb-8 rounded-2xl border border-white/[0.08] bg-[#101015]/90 backdrop-blur-md shadow-[0_12px_38px_-14px_rgba(0,0,0,0.85)] ${
+          isHeaderMenuOpen ? "z-30" : "z-10"
+        }`}
       >
-        <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-800/40" />
+        <div className="overflow-hidden rounded-t-2xl">
+          <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-800/40" />
+        </div>
 
-        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div className="flex items-start gap-4">
+        {/* 3 kropki w prawym górnym rogu karty przedmiotu */}
+        <div className="absolute right-4 top-5 z-20">
+          <ActionMenu
+            ariaLabel={`Opcje przedmiotu ${subject.name}`}
+            onEdit={() => setIsEditingSubject(true)}
+            onDelete={() => setIsDeletingSubject(true)}
+            onOpenChange={setIsHeaderMenuOpen}
+          />
+        </div>
+
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 sm:pr-16">
+          <div className="flex items-start gap-4 pr-10 sm:pr-0">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/25 bg-gradient-to-br from-red-500/15 to-amber-500/10 text-amber-300">
               <BookOpen className="h-6 w-6" strokeWidth={1.8} />
             </div>
@@ -111,8 +144,8 @@ export default function SubjectDetailPage() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
             type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-3 text-sm font-medium text-white shadow-[0_0_26px_-6px_rgba(220,38,38,0.8)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:via-red-500 hover:to-amber-600/90 hover:shadow-[0_0_32px_-6px_rgba(245,158,11,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709] sm:w-auto sm:py-2.5"
+            onClick={() => setIsCreateNoteOpen(true)}
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-3 text-sm font-medium text-white shadow-[0_0_26px_-6px_rgba(220,38,38,0.8)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:via-red-500 hover:to-amber-600/90 hover:shadow-[0_0_32px_-6px_rgba(245,158,11,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709] sm:w-auto sm:py-2.5"
           >
             <Plus className="h-4 w-4 text-amber-200" strokeWidth={2.4} />
             Nowa notatka
@@ -139,7 +172,7 @@ export default function SubjectDetailPage() {
           </p>
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => setIsCreateNoteOpen(true)}
             className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70"
           >
             <Plus className="h-4 w-4 text-amber-200" />
@@ -153,54 +186,136 @@ export default function SubjectDetailPage() {
           className="space-y-4"
         >
           <AnimatePresence mode="popLayout">
-            {subject.notes.map((note, index) => (
-              <motion.article
-                key={note.id}
-                layout
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97 }}
-                transition={{
-                  duration: 0.3,
-                  delay: Math.min(index * 0.04, 0.2),
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="rounded-2xl border border-white/[0.08] bg-[#101015]/90 p-5 backdrop-blur-md shadow-[0_8px_28px_-14px_rgba(0,0,0,0.8)] transition-colors hover:border-amber-400/25 sm:p-6"
-              >
-                <div className="mb-3 flex flex-col gap-1.5 border-b border-white/[0.06] pb-3 sm:flex-row sm:items-baseline sm:justify-between">
-                  <h2 className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
-                    {note.title}
-                  </h2>
-                  <time
-                    dateTime={note.createdAt}
-                    className="inline-flex shrink-0 items-center gap-1.5 text-xs text-zinc-500"
-                  >
-                    <Clock className="h-3.5 w-3.5 text-amber-400/70" />
-                    {formatPolishDate(note.createdAt)}
-                  </time>
-                </div>
+            {subject.notes.map((note, index) => {
+              const isMenuOpen = openNoteMenuId === note.id;
+              return (
+                <motion.article
+                  key={note.id}
+                  layout
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{
+                    duration: 0.3,
+                    delay: Math.min(index * 0.04, 0.2),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className={`relative rounded-2xl border border-white/[0.08] bg-[#101015]/90 p-5 backdrop-blur-md shadow-[0_8px_28px_-14px_rgba(0,0,0,0.8)] transition-colors hover:border-amber-400/25 sm:p-6 ${
+                    isMenuOpen ? "z-30" : "z-0"
+                  }`}
+                >
+                  <div className="mb-3 flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
+                        {note.title}
+                      </h2>
+                      <time
+                        dateTime={note.createdAt}
+                        className="mt-1 inline-flex items-center gap-1.5 text-xs text-zinc-500"
+                      >
+                        <Clock className="h-3.5 w-3.5 text-amber-400/70" />
+                        {formatPolishDate(note.createdAt)}
+                      </time>
+                    </div>
 
-                {note.content ? (
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300 sm:text-[15px]">
-                    {note.content}
-                  </p>
-                ) : (
-                  <p className="text-sm italic text-zinc-500">
-                    Brak dodatkowej treści.
-                  </p>
-                )}
-              </motion.article>
-            ))}
+                    {/* 3 kropki w prawym górnym rogu notatki */}
+                    <div className="shrink-0">
+                      <ActionMenu
+                        ariaLabel={`Opcje notatki ${note.title}`}
+                        onEdit={() => setEditingNote(note)}
+                        onDelete={() => setDeletingNote(note)}
+                        onOpenChange={(open) =>
+                          setOpenNoteMenuId(open ? note.id : null)
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  {note.content ? (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300 sm:text-[15px]">
+                      {note.content}
+                    </p>
+                  ) : (
+                    <p className="text-sm italic text-zinc-500">
+                      Brak dodatkowej treści.
+                    </p>
+                  )}
+                </motion.article>
+              );
+            })}
           </AnimatePresence>
         </motion.section>
       )}
 
+      {/* Modal nowej notatki */}
       <AddNoteModal
-        isOpen={isModalOpen}
+        isOpen={isCreateNoteOpen}
+        mode="create"
         subjectName={subject.name}
-        onClose={() => setIsModalOpen(false)}
-        onAdd={(title, content) => {
+        onClose={() => setIsCreateNoteOpen(false)}
+        onSave={(title, content) => {
           addNote(subject.id, title, content);
+        }}
+      />
+
+      {/* Modal edycji notatki */}
+      <AddNoteModal
+        isOpen={Boolean(editingNote)}
+        mode="edit"
+        subjectName={subject.name}
+        initialTitle={editingNote?.title ?? ""}
+        initialContent={editingNote?.content ?? ""}
+        onClose={() => setEditingNote(null)}
+        onSave={(title, content) => {
+          if (editingNote) {
+            updateNote(subject.id, editingNote.id, title, content);
+          }
+        }}
+      />
+
+      {/* Modal edycji nazwy przedmiotu */}
+      <AddSubjectModal
+        isOpen={isEditingSubject}
+        mode="edit"
+        initialName={subject.name}
+        onClose={() => setIsEditingSubject(false)}
+        onSave={(name) => {
+          updateSubject(subject.id, name);
+        }}
+      />
+
+      {/* Potwierdzenie usunięcia notatki */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(deletingNote)}
+        title="Usunąć notatkę?"
+        description={
+          deletingNote
+            ? `Notatka „${deletingNote.title}” zostanie trwale usunięta.`
+            : ""
+        }
+        confirmLabel="Usuń notatkę"
+        onClose={() => setDeletingNote(null)}
+        onConfirm={() => {
+          if (deletingNote) {
+            deleteNote(subject.id, deletingNote.id);
+          }
+        }}
+      />
+
+      {/* Potwierdzenie usunięcia przedmiotu z widoku szczegółów */}
+      <ConfirmDeleteModal
+        isOpen={isDeletingSubject}
+        title="Usunąć przedmiot?"
+        description={
+          subject.notes.length > 0
+            ? `Przedmiot „${subject.name}” oraz wszystkie jego notatki (${formatNotesCount(subject.notes.length)}) zostaną trwale usunięte.`
+            : `Przedmiot „${subject.name}” zostanie trwale usunięty.`
+        }
+        confirmLabel="Usuń przedmiot"
+        onClose={() => setIsDeletingSubject(false)}
+        onConfirm={() => {
+          deleteSubject(subject.id);
+          router.push("/");
         }}
       />
     </main>

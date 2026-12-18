@@ -6,16 +6,26 @@ import { X } from "lucide-react";
 
 interface AddSubjectModalProps {
   isOpen: boolean;
+  mode?: "create" | "edit";
+  initialName?: string;
   onClose: () => void;
-  onAdd: (name: string) => void;
+  onSave: (name: string) => void;
 }
 
 export function AddSubjectModal({
   isOpen,
+  mode = "create",
+  initialName = "",
   onClose,
-  onAdd,
+  onSave,
 }: AddSubjectModalProps) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
+
+  useEffect(() => {
+    if (isOpen) {
+      setName(initialName);
+    }
+  }, [isOpen, initialName]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -31,10 +41,12 @@ export function AddSubjectModal({
     event.preventDefault();
     if (!name.trim()) return;
 
-    onAdd(name);
+    onSave(name);
     setName("");
     onClose();
   };
+
+  const isEdit = mode === "edit";
 
   return (
     <AnimatePresence>
@@ -43,7 +55,7 @@ export function AddSubjectModal({
           className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="add-subject-title"
+          aria-labelledby="subject-modal-title"
         >
           {/* Przyciemnione tło */}
           <motion.div
@@ -73,13 +85,15 @@ export function AddSubjectModal({
               <div className="mb-5 flex items-center justify-between">
                 <div>
                   <h2
-                    id="add-subject-title"
+                    id="subject-modal-title"
                     className="text-lg font-semibold tracking-tight text-zinc-50"
                   >
-                    Nowy przedmiot
+                    {isEdit ? "Edytuj przedmiot" : "Nowy przedmiot"}
                   </h2>
                   <p className="mt-0.5 text-sm text-zinc-400">
-                    Podaj nazwę przedmiotu, aby utworzyć nową kartę.
+                    {isEdit
+                      ? "Zmień nazwę wybranego przedmiotu."
+                      : "Podaj nazwę przedmiotu, aby utworzyć nową kartę."}
                   </p>
                 </div>
                 <button
@@ -125,7 +139,7 @@ export function AddSubjectModal({
                     disabled={!name.trim()}
                     className="w-full rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:to-amber-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                   >
-                    Dodaj przedmiot
+                    {isEdit ? "Zapisz zmiany" : "Dodaj przedmiot"}
                   </button>
                 </div>
               </form>

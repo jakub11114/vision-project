@@ -6,19 +6,32 @@ import { X } from "lucide-react";
 
 interface AddNoteModalProps {
   isOpen: boolean;
+  mode?: "create" | "edit";
   subjectName: string;
+  initialTitle?: string;
+  initialContent?: string;
   onClose: () => void;
-  onAdd: (title: string, content: string) => void;
+  onSave: (title: string, content: string) => void;
 }
 
 export function AddNoteModal({
   isOpen,
+  mode = "create",
   subjectName,
+  initialTitle = "",
+  initialContent = "",
   onClose,
-  onAdd,
+  onSave,
 }: AddNoteModalProps) {
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  const [content, setContent] = useState(initialContent);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTitle(initialTitle);
+      setContent(initialContent);
+    }
+  }, [isOpen, initialTitle, initialContent]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -34,13 +47,14 @@ export function AddNoteModal({
     event.preventDefault();
     if (!title.trim() && !content.trim()) return;
 
-    onAdd(title.trim() || "Notatka bez tytułu", content.trim());
+    onSave(title.trim() || "Notatka bez tytułu", content.trim());
     setTitle("");
     setContent("");
     onClose();
   };
 
   const canSubmit = Boolean(title.trim() || content.trim());
+  const isEdit = mode === "edit";
 
   return (
     <AnimatePresence>
@@ -49,7 +63,7 @@ export function AddNoteModal({
           className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="add-note-title"
+          aria-labelledby="note-modal-title"
         >
           {/* Przyciemnione tło */}
           <motion.div
@@ -85,10 +99,10 @@ export function AddNoteModal({
                     {subjectName}
                   </div>
                   <h2
-                    id="add-note-title"
+                    id="note-modal-title"
                     className="text-lg font-semibold tracking-tight text-zinc-50"
                   >
-                    Nowa notatka
+                    {isEdit ? "Edytuj notatkę" : "Nowa notatka"}
                   </h2>
                 </div>
                 <button
@@ -151,7 +165,7 @@ export function AddNoteModal({
                     disabled={!canSubmit}
                     className="w-full rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:to-amber-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                   >
-                    Zapisz notatkę
+                    {isEdit ? "Zapisz zmiany" : "Zapisz notatkę"}
                   </button>
                 </div>
               </form>

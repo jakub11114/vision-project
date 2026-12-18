@@ -6,11 +6,19 @@ import { GraduationCap, Plus } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
 import { SubjectCard } from "@/components/SubjectCard";
 import { AddSubjectModal } from "@/components/AddSubjectModal";
-import { formatNotesCount, formatSubjectsCount } from "@/types/study";
+import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
+import {
+  Subject,
+  formatNotesCount,
+  formatSubjectsCount,
+} from "@/types/study";
 
 export default function HomePage() {
-  const { subjects, isLoaded, addSubject } = useStudy();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { subjects, isLoaded, addSubject, updateSubject, deleteSubject } =
+    useStudy();
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+  const [deletingSubject, setDeletingSubject] = useState<Subject | null>(null);
 
   const totalNotes = subjects.reduce(
     (sum, subject) => sum + subject.notes.length,
@@ -52,7 +60,7 @@ export default function HomePage() {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           type="button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => setIsCreateModalOpen(true)}
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-3 text-sm font-medium text-white shadow-[0_0_26px_-6px_rgba(220,38,38,0.8)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:via-red-500 hover:to-amber-600/90 hover:shadow-[0_0_32px_-6px_rgba(245,158,11,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709] sm:w-auto sm:py-2.5"
         >
           <Plus className="h-4 w-4 text-amber-200" strokeWidth={2.4} />
@@ -88,7 +96,7 @@ export default function HomePage() {
           </p>
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => setIsCreateModalOpen(true)}
             className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70"
           >
             <Plus className="h-4 w-4 text-amber-200" />
@@ -103,17 +111,58 @@ export default function HomePage() {
         >
           <AnimatePresence mode="popLayout">
             {subjects.map((subject, index) => (
-              <SubjectCard key={subject.id} subject={subject} index={index} />
+              <SubjectCard
+                key={subject.id}
+                subject={subject}
+                index={index}
+                onEdit={(item) => setEditingSubject(item)}
+                onDelete={(item) => setDeletingSubject(item)}
+              />
             ))}
           </AnimatePresence>
         </motion.section>
       )}
 
+      {/* Modal dodawania przedmiotu */}
       <AddSubjectModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onAdd={(name) => {
+        isOpen={isCreateModalOpen}
+        mode="create"
+        onClose={() => setIsCreateModalOpen(false)}
+        onSave={(name) => {
           addSubject(name);
+        }}
+      />
+
+      {/* Modal edycji przedmiotu */}
+      <AddSubjectModal
+        isOpen={Boolean(editingSubject)}
+        mode="edit"
+        initialName={editingSubject?.name ?? ""}
+        onClose={() => setEditingSubject(null)}
+        onSave={(name) => {
+          if (editingSubject) {
+            updateSubject(editingSubject.id, name);
+          }
+        }}
+      />
+
+      {/* Potwierdzenie usunięcia przedmiotu */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(deletingSubject)}
+        title="Usunąć przedmiot?"
+        description={
+          deletingSubject
+            ? deletingSubject.notes.length > 0
+              ? `Przedmiot „${deletingSubject.name}” oraz wszystkie jego notatki (${formatNotesCount(deletingSubject.notes.length)}) zostaną trwale usunięte.`
+              : `Przedmiot „${deletingSubject.name}” zostanie trwale usunięty.`
+            : ""
+        }
+        confirmLabel="Usuń przedmiot"
+        onClose={() => setDeletingSubject(null)}
+        onConfirm={() => {
+          if (deletingSubject) {
+            deleteSubject(deletingSubject.id);
+          }
         }}
       />
     </main>

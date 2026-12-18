@@ -68,7 +68,16 @@ interface StudyContextValue {
   subjects: Subject[];
   isLoaded: boolean;
   addSubject: (name: string) => Subject;
+  updateSubject: (subjectId: string, name: string) => void;
+  deleteSubject: (subjectId: string) => void;
   addNote: (subjectId: string, title: string, content: string) => void;
+  updateNote: (
+    subjectId: string,
+    noteId: string,
+    title: string,
+    content: string
+  ) => void;
+  deleteNote: (subjectId: string, noteId: string) => void;
   getSubjectById: (id: string) => Subject | undefined;
 }
 
@@ -125,6 +134,20 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     return newSubject;
   }, []);
 
+  const updateSubject = useCallback((subjectId: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setSubjects((prev) =>
+      prev.map((subject) =>
+        subject.id === subjectId ? { ...subject, name: trimmed } : subject
+      )
+    );
+  }, []);
+
+  const deleteSubject = useCallback((subjectId: string) => {
+    setSubjects((prev) => prev.filter((subject) => subject.id !== subjectId));
+  }, []);
+
   const addNote = useCallback(
     (subjectId: string, title: string, content: string) => {
       const newNote = {
@@ -145,6 +168,42 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const updateNote = useCallback(
+    (subjectId: string, noteId: string, title: string, content: string) => {
+      const nextTitle = title.trim() || "Notatka bez tytułu";
+      const nextContent = content.trim();
+
+      setSubjects((prev) =>
+        prev.map((subject) =>
+          subject.id === subjectId
+            ? {
+                ...subject,
+                notes: subject.notes.map((note) =>
+                  note.id === noteId
+                    ? { ...note, title: nextTitle, content: nextContent }
+                    : note
+                ),
+              }
+            : subject
+        )
+      );
+    },
+    []
+  );
+
+  const deleteNote = useCallback((subjectId: string, noteId: string) => {
+    setSubjects((prev) =>
+      prev.map((subject) =>
+        subject.id === subjectId
+          ? {
+              ...subject,
+              notes: subject.notes.filter((note) => note.id !== noteId),
+            }
+          : subject
+      )
+    );
+  }, []);
+
   const getSubjectById = useCallback(
     (id: string) => subjects.find((subject) => subject.id === id),
     [subjects]
@@ -153,7 +212,17 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <StudyContext.Provider
-        value={{ subjects, isLoaded, addSubject, addNote, getSubjectById }}
+        value={{
+          subjects,
+          isLoaded,
+          addSubject,
+          updateSubject,
+          deleteSubject,
+          addNote,
+          updateNote,
+          deleteNote,
+          getSubjectById,
+        }}
       >
         {children}
       </StudyContext.Provider>
