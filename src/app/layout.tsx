@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Pixelify_Sans, Space_Grotesk } from "next/font/google";
 import { StudyProvider } from "@/context/StudyContext";
+import { PixelStarfield } from "@/components/PixelStarfield";
 import { FlyingDoom } from "@/components/FlyingDoom";
 import "./globals.css";
 
@@ -47,6 +48,7 @@ export default function RootLayout({
     >
       <body className="min-h-dvh bg-[#060807] font-sans text-zinc-100 antialiased selection:bg-emerald-600 selection:text-emerald-50">
         <StudyProvider>
+          <PixelStarfield />
           <FlyingDoom />
           <div className="relative z-10">{children}</div>
         </StudyProvider>

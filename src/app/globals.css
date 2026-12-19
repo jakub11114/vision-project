@@ -37,3 +37,27 @@
     font-family: var(--font-display);
   }
 }
+
+@keyframes pixel-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.15);
+  }
+}
+
+.pixel-star-twinkle {
+  animation-name: pixel-star-twinkle;
+  animation-timing-function: steps(3, end);
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-star-twinkle {
+    animation: none;
+  }
+}
