@@ -8,8 +8,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
+  BrainCircuit,
   Clock,
   FileText,
+  Layers,
   Plus,
   RefreshCw,
 } from "lucide-react";
@@ -18,7 +20,21 @@ import { AddNoteModal } from "@/components/AddNoteModal";
 import { AddSubjectModal } from "@/components/AddSubjectModal";
 import { ActionMenu } from "@/components/ActionMenu";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
-import { Note, formatNotesCount, formatPolishDate } from "@/types/study";
+import { FlashcardsModal } from "@/components/FlashcardsModal";
+import { QuizModal } from "@/components/QuizModal";
+import {
+  Flashcard,
+  Note,
+  QuizQuestion,
+  StudyMode,
+  formatNotesCount,
+  formatPolishDate,
+} from "@/types/study";
+
+interface ActiveStudyModal {
+  note: Note;
+  mode: StudyMode;
+}
 
 export default function SubjectDetailPage() {
   const params = useParams<{ id: string }>();
@@ -33,6 +49,8 @@ export default function SubjectDetailPage() {
     addNote,
     updateNote,
     deleteNote,
+    getStudyMaterial,
+    saveStudyMaterial,
   } = useStudy();
 
   const [isCreateNoteOpen, setIsCreateNoteOpen] = useState(false);
@@ -43,7 +61,83 @@ export default function SubjectDetailPage() {
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [openNoteMenuId, setOpenNoteMenuId] = useState<string | null>(null);
 
+  // Stan generatora AI (fiszki / quiz)
+  const [activeStudy, setActiveStudy] = useState<ActiveStudyModal | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
+
   const subject = params?.id ? getSubjectById(params.id) : undefined;
+
+  const runStudyGeneration = async (note: Note, mode: StudyMode) => {
+    if (!subject) return;
+
+    setActiveStudy({ note, mode });
+    setIsGenerating(true);
+    setGenerateError(null);
+    setSaveWarning(null);
+
+    try {
+      const response = await fetch("/api/generate-study", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          noteTitle: note.title,
+          noteContent: note.content,
+          mode,
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        flashcards?: Flashcard[];
+        questions?: QuizQuestion[];
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setGenerateError(
+          data.error ?? "Nie udało się wygenerować materiałów przez Gemini API."
+        );
+        return;
+      }
+
+      const items =
+        mode === "flashcards" ? data.flashcards ?? [] : data.questions ?? [];
+
+      if (items.length === 0) {
+        setGenerateError("Otrzymano pustą listę materiałów. Spróbuj ponownie.");
+        return;
+      }
+
+      const saveResult = await saveStudyMaterial(
+        subject.id,
+        note.id,
+        mode,
+        items
+      );
+      if (!saveResult.savedToDb && saveResult.warning) {
+        setSaveWarning(saveResult.warning);
+      }
+    } catch {
+      setGenerateError(
+        "Nie udało się połączyć z serwerem generowania. Sprawdź połączenie i spróbuj ponownie."
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleOpenStudyMode = (note: Note, mode: StudyMode) => {
+    const existing = getStudyMaterial(note.id, mode);
+    if (existing && existing.items.length > 0) {
+      setGenerateError(null);
+      setSaveWarning(null);
+      setIsGenerating(false);
+      setActiveStudy({ note, mode });
+      return;
+    }
+    void runStudyGeneration(note, mode);
+  };
 
   if (!isLoaded) {
     return (
@@ -85,6 +179,18 @@ export default function SubjectDetailPage() {
       </main>
     );
   }
+
+  const activeFlashcards =
+    activeStudy?.mode === "flashcards"
+      ? ((getStudyMaterial(activeStudy.note.id, "flashcards")?.items ??
+          []) as Flashcard[])
+      : [];
+
+  const activeQuizQuestions =
+    activeStudy?.mode === "quiz"
+      ? ((getStudyMaterial(activeStudy.note.id, "quiz")?.items ??
+          []) as QuizQuestion[])
+      : [];
 
   return (
     <main className="mx-auto min-h-dvh max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
@@ -214,6 +320,9 @@ export default function SubjectDetailPage() {
           <AnimatePresence mode="popLayout">
             {subject.notes.map((note, index) => {
               const isMenuOpen = openNoteMenuId === note.id;
+              const savedFlashcards = getStudyMaterial(note.id, "flashcards");
+              const savedQuiz = getStudyMaterial(note.id, "quiz");
+
               return (
                 <motion.article
                   key={note.id}
@@ -266,12 +375,77 @@ export default function SubjectDetailPage() {
                       Brak dodatkowej treści.
                     </p>
                   )}
+
+                  {/* Przyciski nauki AI (Fiszki & Quiz ABCD) */}
+                  <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudyMode(note, "flashcards")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all active:scale-[0.98] ${
+                        savedFlashcards && savedFlashcards.items.length > 0
+                          ? "border-emerald-400/35 bg-emerald-500/12 text-emerald-200 hover:border-emerald-300/60 hover:bg-emerald-500/20"
+                          : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-emerald-400/40 hover:bg-emerald-500/10 hover:text-emerald-200"
+                      }`}
+                    >
+                      <Layers className="h-3.5 w-3.5 text-emerald-400" />
+                      {savedFlashcards && savedFlashcards.items.length > 0
+                        ? `Fiszki (${savedFlashcards.items.length})`
+                        : "Wygeneruj fiszki"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudyMode(note, "quiz")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all active:scale-[0.98] ${
+                        savedQuiz && savedQuiz.items.length > 0
+                          ? "border-emerald-400/35 bg-emerald-500/12 text-emerald-200 hover:border-emerald-300/60 hover:bg-emerald-500/20"
+                          : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-emerald-400/40 hover:bg-emerald-500/10 hover:text-emerald-200"
+                      }`}
+                    >
+                      <BrainCircuit className="h-3.5 w-3.5 text-emerald-400" />
+                      {savedQuiz && savedQuiz.items.length > 0
+                        ? `Quiz ABCD (${savedQuiz.items.length})`
+                        : "Wygeneruj quiz"}
+                    </button>
+                  </div>
                 </motion.article>
               );
             })}
           </AnimatePresence>
         </motion.section>
       )}
+
+      {/* Odtwarzacz fiszek AI */}
+      <FlashcardsModal
+        isOpen={activeStudy?.mode === "flashcards"}
+        noteTitle={activeStudy?.note.title ?? ""}
+        cards={activeFlashcards}
+        isLoading={isGenerating}
+        error={generateError}
+        saveWarning={saveWarning}
+        onClose={() => setActiveStudy(null)}
+        onRegenerate={() => {
+          if (activeStudy) {
+            void runStudyGeneration(activeStudy.note, "flashcards");
+          }
+        }}
+      />
+
+      {/* Odtwarzacz quizu ABCD */}
+      <QuizModal
+        isOpen={activeStudy?.mode === "quiz"}
+        noteTitle={activeStudy?.note.title ?? ""}
+        questions={activeQuizQuestions}
+        isLoading={isGenerating}
+        error={generateError}
+        saveWarning={saveWarning}
+        onClose={() => setActiveStudy(null)}
+        onRegenerate={() => {
+          if (activeStudy) {
+            void runStudyGeneration(activeStudy.note, "quiz");
+          }
+        }}
+      />
 
       {/* Modal nowej notatki */}
       <AddNoteModal

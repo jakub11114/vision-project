@@ -9,7 +9,14 @@ import React, {
 } from "react";
 import { MotionConfig } from "framer-motion";
 import { getSupabaseClient } from "@/lib/supabase";
-import { Note, Subject } from "@/types/study";
+import {
+  Flashcard,
+  Note,
+  QuizQuestion,
+  StudyMaterial,
+  StudyMode,
+  Subject,
+} from "@/types/study";
 
 interface DbNoteRow {
   id: string;
@@ -23,6 +30,20 @@ interface DbSubjectRow {
   name: string;
   created_at: string;
   notes?: DbNoteRow[] | null;
+}
+
+interface DbStudyMaterialRow {
+  id: string;
+  subject_id: string;
+  note_id: string;
+  mode: StudyMode;
+  items: Flashcard[] | QuizQuestion[];
+  created_at: string;
+}
+
+interface SaveMaterialResult {
+  savedToDb: boolean;
+  warning?: string;
 }
 
 interface StudyContextValue {
@@ -47,9 +68,23 @@ interface StudyContextValue {
   ) => Promise<boolean>;
   deleteNote: (subjectId: string, noteId: string) => Promise<boolean>;
   getSubjectById: (id: string) => Subject | undefined;
+  getStudyMaterial: (
+    noteId: string,
+    mode: StudyMode
+  ) => StudyMaterial | undefined;
+  saveStudyMaterial: (
+    subjectId: string,
+    noteId: string,
+    mode: StudyMode,
+    items: Flashcard[] | QuizQuestion[]
+  ) => Promise<SaveMaterialResult>;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
+
+function materialKey(noteId: string, mode: StudyMode): string {
+  return `${noteId}:${mode}`;
+}
 
 function mapNoteRow(row: DbNoteRow): Note {
   return {
@@ -76,12 +111,28 @@ function mapSubjectRow(row: DbSubjectRow): Subject {
   };
 }
 
-function formatSupabaseError(error: { code?: string; message?: string }): string {
-  if (
+function mapMaterialRow(row: DbStudyMaterialRow): StudyMaterial {
+  return {
+    id: row.id,
+    subjectId: row.subject_id,
+    noteId: row.note_id,
+    mode: row.mode,
+    items: Array.isArray(row.items) ? row.items : [],
+    createdAt: row.created_at,
+  };
+}
+
+function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
     error.code === "42P01" ||
     error.code === "PGRST205" ||
-    error.message?.includes("Could not find the table")
-  ) {
+    Boolean(error.message?.includes("Could not find the table"))
+  );
+}
+
+function formatSupabaseError(error: { code?: string; message?: string }): string {
+  if (isMissingTableError(error)) {
     return "Tabele w Supabase nie zostały jeszcze utworzone. Uruchom kod SQL w zakładce SQL Editor w panelu Supabase, a następnie kliknij „Odśwież”.";
   }
   return error.message
@@ -91,6 +142,7 @@ function formatSupabaseError(error: { code?: string; message?: string }): string
 
 export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [materials, setMaterials] = useState<Record<string, StudyMaterial>>({});
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -118,6 +170,21 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
 
     const mapped = ((data ?? []) as DbSubjectRow[]).map(mapSubjectRow);
     setSubjects(mapped);
+
+    // Osobne, bezpieczne pobranie zapisanych fiszek i quizów (nie blokuje działania aplikacji przed uruchomieniem SQL)
+    const { data: matData, error: matError } = await supabase
+      .from("study_materials")
+      .select("id, subject_id, note_id, mode, items, created_at");
+
+    if (!matError && Array.isArray(matData)) {
+      const nextMap: Record<string, StudyMaterial> = {};
+      for (const row of matData as DbStudyMaterialRow[]) {
+        const mappedMat = mapMaterialRow(row);
+        nextMap[materialKey(mappedMat.noteId, mappedMat.mode)] = mappedMat;
+      }
+      setMaterials(nextMap);
+    }
+
     setIsLoaded(true);
   }, []);
 
@@ -214,6 +281,15 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       }
 
       setSubjects((prev) => prev.filter((subject) => subject.id !== subjectId));
+      setMaterials((prev) => {
+        const next: Record<string, StudyMaterial> = {};
+        for (const [k, value] of Object.entries(prev)) {
+          if (value.subjectId !== subjectId) {
+            next[k] = value;
+          }
+        }
+        return next;
+      });
       return true;
     },
     []
@@ -342,6 +418,12 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
             : subject
         )
       );
+      setMaterials((prev) => {
+        const next = { ...prev };
+        delete next[materialKey(noteId, "flashcards")];
+        delete next[materialKey(noteId, "quiz")];
+        return next;
+      });
       return true;
     },
     []
@@ -350,6 +432,82 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const getSubjectById = useCallback(
     (id: string) => subjects.find((subject) => subject.id === id),
     [subjects]
+  );
+
+  const getStudyMaterial = useCallback(
+    (noteId: string, mode: StudyMode) => materials[materialKey(noteId, mode)],
+    [materials]
+  );
+
+  const saveStudyMaterial = useCallback(
+    async (
+      subjectId: string,
+      noteId: string,
+      mode: StudyMode,
+      items: Flashcard[] | QuizQuestion[]
+    ): Promise<SaveMaterialResult> => {
+      const nowIso = new Date().toISOString();
+      const optimistic: StudyMaterial = {
+        id: `local-${noteId}-${mode}`,
+        subjectId,
+        noteId,
+        mode,
+        items,
+        createdAt: nowIso,
+      };
+
+      // Natychmiast zapisz w stanie lokalnym, żeby użytkownik mógł od razu korzystać z zestawu
+      setMaterials((prev) => ({
+        ...prev,
+        [materialKey(noteId, mode)]: optimistic,
+      }));
+
+      const { client: supabase } = getSupabaseClient();
+      if (!supabase) {
+        return {
+          savedToDb: false,
+          warning: "Brak połączenia z Supabase — zestaw działa w tej sesji.",
+        };
+      }
+
+      const { data, error: upsertError } = await supabase
+        .from("study_materials")
+        .upsert(
+          {
+            subject_id: subjectId,
+            note_id: noteId,
+            mode,
+            items,
+            created_at: nowIso,
+          },
+          { onConflict: "note_id,mode" }
+        )
+        .select("id, subject_id, note_id, mode, items, created_at")
+        .single();
+
+      if (upsertError || !data) {
+        if (isMissingTableError(upsertError)) {
+          return {
+            savedToDb: false,
+            warning:
+              "Tabela study_materials nie istnieje jeszcze w Supabase — uruchom kod SQL w SQL Editor, aby zestawy zapisywały się na stałe.",
+          };
+        }
+        return {
+          savedToDb: false,
+          warning:
+            "Wygenerowano zestaw, ale nie udało się go zapisać w Supabase.",
+        };
+      }
+
+      const persisted = mapMaterialRow(data as DbStudyMaterialRow);
+      setMaterials((prev) => ({
+        ...prev,
+        [materialKey(noteId, mode)]: persisted,
+      }));
+      return { savedToDb: true };
+    },
+    []
   );
 
   return (
@@ -368,6 +526,8 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
           updateNote,
           deleteNote,
           getSubjectById,
+          getStudyMaterial,
+          saveStudyMaterial,
         }}
       >
         {children}

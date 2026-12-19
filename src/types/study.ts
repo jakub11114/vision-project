@@ -5,12 +5,35 @@ export interface Note {
   createdAt: string;
 }
 
+export interface Flashcard {
+  front: string;
+  back: string;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+}
+
+export type StudyMode = "flashcards" | "quiz";
+
+export interface StudyMaterial {
+  id: string;
+  subjectId: string;
+  noteId: string;
+  mode: StudyMode;
+  items: Flashcard[] | QuizQuestion[];
+  createdAt: string;
+}
+
 export interface Subject {
   id: string;
   name: string;
   notes: Note[];
   createdAt: string;
-  /** Zachowane opcjonalnie dla kompatybilności ze starszymi danymi w localStorage */
+  /** Zachowane opcjonalnie dla kompatybilności ze starszymi danymi */
   color?: string;
 }
 

@@ -17,9 +17,24 @@ create table if not exists public.notes (
 -- Indeks przyspieszający wyszukiwanie notatek dla wybranego przedmiotu
 create index if not exists notes_subject_id_idx on public.notes(subject_id);
 
--- 3. Włączenie Row Level Security (RLS) i polityki dostępu na start (bez logowania)
+-- 3. Tabela wygenerowanych fiszek i quizów ABCD (powiązana z notatką i przedmiotem)
+create table if not exists public.study_materials (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  note_id uuid not null references public.notes(id) on delete cascade,
+  mode text not null check (mode in ('flashcards', 'quiz')),
+  items jsonb not null,
+  created_at timestamptz not null default now(),
+  unique (note_id, mode)
+);
+
+create index if not exists study_materials_note_id_idx on public.study_materials(note_id);
+create index if not exists study_materials_subject_id_idx on public.study_materials(subject_id);
+
+-- 4. Włączenie Row Level Security (RLS) i polityki dostępu na start (bez logowania)
 alter table public.subjects enable row level security;
 alter table public.notes enable row level security;
+alter table public.study_materials enable row level security;
 
 drop policy if exists "Allow public access to subjects" on public.subjects;
 create policy "Allow public access to subjects"
@@ -31,6 +46,13 @@ create policy "Allow public access to subjects"
 drop policy if exists "Allow public access to notes" on public.notes;
 create policy "Allow public access to notes"
   on public.notes
+  for all
+  using (true)
+  with check (true);
+
+drop policy if exists "Allow public access to study_materials" on public.study_materials;
+create policy "Allow public access to study_materials"
+  on public.study_materials
   for all
   using (true)
   with check (true);
