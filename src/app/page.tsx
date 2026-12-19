@@ -48,7 +48,7 @@ export default function HomePage() {
               aria-hidden="true"
             />
             <span className="font-pixel text-lg font-bold tracking-[0.14em] text-emerald-300 drop-shadow-[0_0_12px_rgba(16,185,129,0.5)] sm:text-xl">
-              DOOM
+              VISION
             </span>
             <span
               className="font-pixel text-base text-slate-400/80"

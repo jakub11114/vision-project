@@ -24,9 +24,9 @@ const pixelifySans = Pixelify_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "DOOM — Materiały i notatki ze studiów",
+  title: "VISION — Materiały i notatki ze studiów",
   description:
-    "Minimalistyczna aplikacja do porządkowania przedmiotów i notatek ze studiów w klimacie Doctor Dooma.",
+    "Minimalistyczna aplikacja do porządkowania przedmiotów i notatek ze studiów.",
 };
 
 export const viewport: Viewport = {
