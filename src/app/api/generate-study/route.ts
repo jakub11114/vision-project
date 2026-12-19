@@ -20,7 +20,19 @@ interface GeminiResponsePayload {
   };
 }
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"] as const;
+const DEFAULT_GEMINI_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-2.5-flash",
+] as const;
+
+interface GeminiModelInfo {
+  name?: string;
+  supportedGenerationMethods?: string[];
+}
+
+interface GeminiModelsListPayload {
+  models?: GeminiModelInfo[];
+}
 
 const FLASHCARDS_SCHEMA = {
   type: "OBJECT",
@@ -176,6 +188,99 @@ function sanitizeQuiz(parsed: unknown): QuizQuestion[] {
     .filter((item): item is QuizQuestion => item !== null);
 }
 
+async function discoverFallbackFlashModel(
+  apiKey: string,
+  alreadyTried: Set<string>
+): Promise<string | null> {
+  try {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models",
+      {
+        headers: { "x-goog-api-key": apiKey },
+      }
+    );
+    if (!res.ok) return null;
+
+    const payload = (await res.json().catch(() => ({}))) as GeminiModelsListPayload;
+    const candidates = (payload.models ?? [])
+      .filter(
+        (m) =>
+          m.name &&
+          m.supportedGenerationMethods?.includes("generateContent") &&
+          /models\/gemini-[\d.]+-flash/i.test(m.name) &&
+          !/lite|preview|exp|audio|image|tts/i.test(m.name)
+      )
+      .map((m) => m.name!.replace(/^models\//, ""))
+      .filter((name) => !alreadyTried.has(name))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+    return candidates[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function requestModel(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  responseSchema: object
+): Promise<
+  | { ok: true; text: string }
+  | { ok: false; error: string; status: number; retryAnotherModel: boolean }
+> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: "application/json",
+        responseSchema,
+      },
+    }),
+  });
+
+  const data = (await response.json().catch(() => ({}))) as GeminiResponsePayload;
+
+  if (response.ok) {
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (text) {
+      return { ok: true, text };
+    }
+    return {
+      ok: false,
+      error: "Gemini API zwróciło pustą odpowiedź.",
+      status: 502,
+      retryAnotherModel: true,
+    };
+  }
+
+  const message =
+    data.error?.message ?? `Błąd Gemini API (HTTP ${response.status}).`;
+  const isModelUnavailable =
+    response.status === 404 ||
+    /no longer available|not found|deprecated|not supported/i.test(message);
+
+  return {
+    ok: false,
+    error: message,
+    status: response.status,
+    retryAnotherModel: isModelUnavailable,
+  };
+}
+
 async function callGemini(
   apiKey: string,
   mode: StudyMode,
@@ -184,52 +289,47 @@ async function callGemini(
   const responseSchema =
     mode === "flashcards" ? FLASHCARDS_SCHEMA : QUIZ_SCHEMA;
 
+  const customModel = process.env.GEMINI_MODEL?.trim();
+  const initialModels = customModel
+    ? [customModel, ...DEFAULT_GEMINI_MODELS]
+    : [...DEFAULT_GEMINI_MODELS];
+
+  const tried = new Set<string>();
   let lastError = "Nie udało się połączyć z Gemini API.";
   let lastStatus = 502;
+  let shouldDiscover = false;
 
-  for (const model of GEMINI_MODELS) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  for (const model of initialModels) {
+    if (tried.has(model)) continue;
+    tried.add(model);
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: prompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          responseMimeType: "application/json",
-          responseSchema,
-        },
-      }),
-    });
-
-    const data = (await response.json().catch(() => ({}))) as GeminiResponsePayload;
-
-    if (response.ok) {
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) {
-        return { text };
-      }
-      lastError = "Gemini API zwróciło pustą odpowiedź.";
-      lastStatus = 502;
-      continue;
+    const result = await requestModel(apiKey, model, prompt, responseSchema);
+    if (result.ok) {
+      return { text: result.text };
     }
 
-    lastStatus = response.status;
-    lastError =
-      data.error?.message ?? `Błąd Gemini API (HTTP ${response.status}).`;
+    lastError = result.error;
+    lastStatus = result.status;
+    if (!result.retryAnotherModel) {
+      return { error: lastError, status: lastStatus };
+    }
+    shouldDiscover = true;
+  }
 
-    // Spróbuj zapasowego modelu tylko przy 404 (niedostępny model)
-    if (response.status !== 404) {
-      break;
+  if (shouldDiscover) {
+    const discovered = await discoverFallbackFlashModel(apiKey, tried);
+    if (discovered) {
+      const result = await requestModel(
+        apiKey,
+        discovered,
+        prompt,
+        responseSchema
+      );
+      if (result.ok) {
+        return { text: result.text };
+      }
+      lastError = result.error;
+      lastStatus = result.status;
     }
   }
 
