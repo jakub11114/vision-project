@@ -10,6 +10,7 @@ import React, {
 import { MotionConfig } from "framer-motion";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
+  Exam,
   Flashcard,
   Note,
   QuizQuestion,
@@ -17,6 +18,8 @@ import {
   StudyMode,
   Subject,
 } from "@/types/study";
+
+const EXAMS_FALLBACK_STORAGE_KEY = "vision-exams-fallback-v1";
 
 interface DbNoteRow {
   id: string;
@@ -41,6 +44,13 @@ interface DbStudyMaterialRow {
   created_at: string;
 }
 
+interface DbExamRow {
+  id: string;
+  title: string;
+  exam_date: string;
+  created_at: string;
+}
+
 interface SaveMaterialResult {
   savedToDb: boolean;
   warning?: string;
@@ -48,6 +58,7 @@ interface SaveMaterialResult {
 
 interface StudyContextValue {
   subjects: Subject[];
+  exams: Exam[];
   isLoaded: boolean;
   error: string | null;
   clearError: () => void;
@@ -67,6 +78,8 @@ interface StudyContextValue {
     content: string
   ) => Promise<boolean>;
   deleteNote: (subjectId: string, noteId: string) => Promise<boolean>;
+  addExam: (title: string, examDateIso: string) => Promise<Exam | null>;
+  deleteExam: (examId: string) => Promise<boolean>;
   getSubjectById: (id: string) => Subject | undefined;
   getStudyMaterial: (
     noteId: string,
@@ -122,6 +135,45 @@ function mapMaterialRow(row: DbStudyMaterialRow): StudyMaterial {
   };
 }
 
+function mapExamRow(row: DbExamRow): Exam {
+  return {
+    id: row.id,
+    title: row.title,
+    examDate: row.exam_date,
+    createdAt: row.created_at,
+  };
+}
+
+function sortExams(list: Exam[]): Exam[] {
+  return [...list].sort(
+    (a, b) => new Date(a.examDate).getTime() - new Date(b.examDate).getTime()
+  );
+}
+
+function readFallbackExams(): Exam[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(EXAMS_FALLBACK_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Exam[];
+    return Array.isArray(parsed) ? sortExams(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeFallbackExams(list: Exam[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      EXAMS_FALLBACK_STORAGE_KEY,
+      JSON.stringify(list)
+    );
+  } catch {
+    // Ignoruj błędy localStorage w trybie prywatnym
+  }
+}
+
 function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
   return (
@@ -142,6 +194,7 @@ function formatSupabaseError(error: { code?: string; message?: string }): string
 
 export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
   const [materials, setMaterials] = useState<Record<string, StudyMaterial>>({});
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -183,6 +236,19 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
         nextMap[materialKey(mappedMat.noteId, mappedMat.mode)] = mappedMat;
       }
       setMaterials(nextMap);
+    }
+
+    // Osobne, bezpieczne pobranie dat testów (z fallbackiem na localStorage, jeśli tabela exams nie istnieje jeszcze w Supabase)
+    const { data: examsData, error: examsError } = await supabase
+      .from("exams")
+      .select("id, title, exam_date, created_at")
+      .order("exam_date", { ascending: true });
+
+    if (!examsError && Array.isArray(examsData)) {
+      const mappedExams = sortExams((examsData as DbExamRow[]).map(mapExamRow));
+      setExams(mappedExams);
+    } else {
+      setExams(readFallbackExams());
     }
 
     setIsLoaded(true);
@@ -429,6 +495,59 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const addExam = useCallback(
+    async (title: string, examDateIso: string): Promise<Exam | null> => {
+      const trimmed = title.trim();
+      if (!trimmed) return null;
+
+      const { client: supabase } = getSupabaseClient();
+      if (supabase) {
+        const { data, error: insertError } = await supabase
+          .from("exams")
+          .insert({ title: trimmed, exam_date: examDateIso })
+          .select("id, title, exam_date, created_at")
+          .single();
+
+        if (!insertError && data) {
+          const created = mapExamRow(data as DbExamRow);
+          setExams((prev) => sortExams([...prev, created]));
+          return created;
+        }
+      }
+
+      // Fallback do localStorage (np. zanim użytkownik utworzy tabelę exams w Supabase)
+      const localExam: Exam = {
+        id: `local-exam-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: trimmed,
+        examDate: examDateIso,
+        createdAt: new Date().toISOString(),
+      };
+      setExams((prev) => {
+        const next = sortExams([...prev, localExam]);
+        writeFallbackExams(next);
+        return next;
+      });
+      return localExam;
+    },
+    []
+  );
+
+  const deleteExam = useCallback(async (examId: string): Promise<boolean> => {
+    if (!examId.startsWith("local-exam-")) {
+      const { client: supabase } = getSupabaseClient();
+      if (supabase) {
+        await supabase.from("exams").delete().eq("id", examId);
+      }
+    }
+
+    setExams((prev) => {
+      const next = prev.filter((item) => item.id !== examId);
+      writeFallbackExams(next.filter((item) => item.id.startsWith("local-exam-")));
+      return next;
+    });
+    return true;
+  }, []);
+
   const getSubjectById = useCallback(
     (id: string) => subjects.find((subject) => subject.id === id),
     [subjects]
@@ -515,6 +634,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
       <StudyContext.Provider
         value={{
           subjects,
+          exams,
           isLoaded,
           error,
           clearError,
@@ -525,6 +645,8 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
           addNote,
           updateNote,
           deleteNote,
+          addExam,
+          deleteExam,
           getSubjectById,
           getStudyMaterial,
           saveStudyMaterial,

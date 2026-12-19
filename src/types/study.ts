@@ -37,6 +37,13 @@ export interface Subject {
   color?: string;
 }
 
+export interface Exam {
+  id: string;
+  title: string;
+  examDate: string;
+  createdAt: string;
+}
+
 export function formatNotesCount(count: number): string {
   if (count === 1) return "1 notatka";
   const mod10 = count % 10;

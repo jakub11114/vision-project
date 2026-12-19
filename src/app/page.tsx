@@ -6,6 +6,8 @@ import { AlertTriangle, GraduationCap, Plus, RefreshCw } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
 import { SubjectCard } from "@/components/SubjectCard";
 import { AddSubjectModal } from "@/components/AddSubjectModal";
+import { AddExamModal } from "@/components/AddExamModal";
+import { ExamCountdownPanel } from "@/components/ExamCountdownPanel";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
 import {
   Subject,
@@ -16,14 +18,18 @@ import {
 export default function HomePage() {
   const {
     subjects,
+    exams,
     isLoaded,
     error,
     refreshSubjects,
     addSubject,
     updateSubject,
     deleteSubject,
+    addExam,
+    deleteExam,
   } = useStudy();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isAddExamOpen, setIsAddExamOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [deletingSubject, setDeletingSubject] = useState<Subject | null>(null);
 
@@ -33,7 +39,7 @@ export default function HomePage() {
   );
 
   return (
-    <main className="mx-auto min-h-dvh max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <main className="mx-auto min-h-dvh max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       {/* Nagłówek strony */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}
@@ -108,60 +114,76 @@ export default function HomePage() {
         </motion.div>
       )}
 
-      {/* Siatka kart przedmiotów */}
-      {!isLoaded ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((skeleton) => (
-            <div
-              key={skeleton}
-              className="h-44 animate-pulse rounded-2xl border border-white/[0.07] bg-[#0d110f]"
-            />
-          ))}
+      {/* Główny układ: po lewej przedmioty, po prawej licznik czasu do testów */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <div className="min-w-0 flex-1">
+          {!isLoaded ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {[0, 1, 2].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="h-44 animate-pulse rounded-2xl border border-white/[0.07] bg-[#0d110f]"
+                />
+              ))}
+            </div>
+          ) : subjects.length === 0 ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#0d110f]/80 px-6 py-16 text-center"
+            >
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+                <GraduationCap className="h-6 w-6" />
+              </div>
+              <h2 className="text-base font-semibold text-zinc-100">
+                Brak przedmiotów
+              </h2>
+              <p className="mt-1 max-w-xs text-sm text-zinc-400">
+                Dodaj swój pierwszy przedmiot, aby zacząć zapisywać notatki w
+                bazie Supabase.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(true)}
+                className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70"
+              >
+                <Plus className="h-4 w-4 text-emerald-100" />
+                Dodaj pierwszy przedmiot
+              </button>
+            </motion.div>
+          ) : (
+            <motion.section
+              layout
+              aria-label="Lista przedmiotów"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            >
+              <AnimatePresence mode="popLayout">
+                {subjects.map((subject, index) => (
+                  <SubjectCard
+                    key={subject.id}
+                    subject={subject}
+                    index={index}
+                    onEdit={(item) => setEditingSubject(item)}
+                    onDelete={(item) => setDeletingSubject(item)}
+                  />
+                ))}
+              </AnimatePresence>
+            </motion.section>
+          )}
         </div>
-      ) : subjects.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#0d110f]/80 px-6 py-16 text-center"
-        >
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-            <GraduationCap className="h-6 w-6" />
-          </div>
-          <h2 className="text-base font-semibold text-zinc-100">
-            Brak przedmiotów
-          </h2>
-          <p className="mt-1 max-w-xs text-sm text-zinc-400">
-            Dodaj swój pierwszy przedmiot, aby zacząć zapisywać notatki w bazie
-            Supabase.
-          </p>
-          <button
-            type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70"
-          >
-            <Plus className="h-4 w-4 text-emerald-100" />
-            Dodaj pierwszy przedmiot
-          </button>
-        </motion.div>
-      ) : (
-        <motion.section
-          layout
-          aria-label="Lista przedmiotów"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <AnimatePresence mode="popLayout">
-            {subjects.map((subject, index) => (
-              <SubjectCard
-                key={subject.id}
-                subject={subject}
-                index={index}
-                onEdit={(item) => setEditingSubject(item)}
-                onDelete={(item) => setDeletingSubject(item)}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.section>
-      )}
+
+        {/* Panel licznika czasu do testów z prawej strony */}
+        <div className="w-full shrink-0 lg:sticky lg:top-8 lg:w-[340px]">
+          <ExamCountdownPanel
+            exams={exams}
+            isLoaded={isLoaded}
+            onAddClick={() => setIsAddExamOpen(true)}
+            onDeleteExam={(examId) => {
+              void deleteExam(examId);
+            }}
+          />
+        </div>
+      </div>
 
       {/* Modal dodawania przedmiotu */}
       <AddSubjectModal
@@ -183,6 +205,15 @@ export default function HomePage() {
           if (editingSubject) {
             await updateSubject(editingSubject.id, name);
           }
+        }}
+      />
+
+      {/* Modal dodawania nowego terminu testu */}
+      <AddExamModal
+        isOpen={isAddExamOpen}
+        onClose={() => setIsAddExamOpen(false)}
+        onSave={async (title, examDateIso) => {
+          await addExam(title, examDateIso);
         }}
       />
 
