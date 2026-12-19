@@ -30,15 +30,15 @@ export default function HomePage() {
   const [deletingSubject, setDeletingSubject] = useState<Subject | null>(null);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
-      {/* Górny pasek: po lewej VISION, po prawej u góry księżyc TERMINY */}
+    <main className="relative mx-auto flex min-h-dvh max-w-7xl flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      {/* Górny pasek: na desktopie pływający u góry, żeby słońce PRZEDMIOTY było dokładnie w pionowym centrum ekranu */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="flex items-start justify-between gap-4"
+        className="z-30 flex items-start justify-between gap-4 md:pointer-events-none md:absolute md:inset-x-6 md:top-7 lg:inset-x-8"
       >
-        <div className="inline-flex items-center gap-2.5 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-emerald-950/55 via-[#0f1512]/90 to-slate-900/50 px-3.5 py-2 shadow-[0_0_26px_-10px_rgba(16,185,129,0.6)] sm:px-4 sm:py-2.5">
+        <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-emerald-950/55 via-[#0f1512]/90 to-slate-900/50 px-3.5 py-2 shadow-[0_0_26px_-10px_rgba(16,185,129,0.6)] sm:px-4 sm:py-2.5">
           <span
             className="h-2.5 w-2.5 shrink-0 bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.95)]"
             aria-hidden="true"
@@ -57,15 +57,17 @@ export default function HomePage() {
           </span>
         </div>
 
-        {/* Mniejszy księżyc TERMINY w prawym górnym rogu */}
-        <ExamsMoonWidget
-          exams={exams}
-          isLoaded={isLoaded}
-          onAddExamClick={() => setIsAddExamOpen(true)}
-          onDeleteExam={(examId) => {
-            void deleteExam(examId);
-          }}
-        />
+        {/* Pikselowy księżyc TERMINY w prawym górnym rogu */}
+        <div className="pointer-events-auto">
+          <ExamsMoonWidget
+            exams={exams}
+            isLoaded={isLoaded}
+            onAddExamClick={() => setIsAddExamOpen(true)}
+            onDeleteExam={(examId) => {
+              void deleteExam(examId);
+            }}
+          />
+        </div>
       </motion.header>
 
       {/* Baner błędu połączenia z Supabase */}

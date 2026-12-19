@@ -19,7 +19,7 @@ import {
 import { ActionMenu } from "@/components/ActionMenu";
 import { PixelTimeCapsule } from "@/components/PixelTimeCapsule";
 import { PixelBook } from "@/components/PixelBook";
-import { PixelMoon } from "@/components/PixelMoon";
+import { PixelMoonBody } from "@/components/PixelMoon";
 
 interface CountdownParts {
   isPast: boolean;
@@ -229,33 +229,28 @@ export function ExamsMoonWidget({
       onMouseLeave={handleMouseLeave}
       className="relative z-40 flex flex-col items-end"
     >
-      {/* Mniejszy księżycowy krąg TERMINY */}
+      {/* Przycisk będący samym pikselowym księżycem TERMINY */}
       <motion.button
         type="button"
-        whileHover={{ scale: 1.04 }}
+        whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.96 }}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label="Terminy testów"
-        className={`group relative flex h-32 w-32 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#111b17]/95 via-[#0a0f0d]/95 to-[#060908]/95 p-3 text-center backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 sm:h-36 sm:w-36 ${
-          isOpen
-            ? "border-emerald-300/65 shadow-[0_0_50px_-8px_rgba(52,211,153,0.7),inset_0_1px_1px_rgba(255,255,255,0.12)]"
-            : "border-slate-300/25 shadow-[0_0_40px_-14px_rgba(52,211,153,0.45),inset_0_1px_1px_rgba(255,255,255,0.08)] hover:border-emerald-300/55"
-        }`}
+        className="group relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
       >
-        <PixelMoon />
-
-        <span className="mt-1 font-pixel text-xs font-bold tracking-[0.14em] text-emerald-300 sm:text-sm">
-          TERMINY
-        </span>
-
-        <span className="mt-0.5 max-w-[106px] truncate text-[10px] font-medium text-zinc-400 sm:max-w-[120px]">
-          {!isLoaded || nowMs === 0
-            ? "..."
-            : activeExam && activeParts
-              ? formatCompactRemaining(activeParts)
-              : "Dodaj +"}
-        </span>
+        <PixelMoonBody isActive={isOpen}>
+          <span className="font-pixel text-xs font-bold tracking-[0.14em] text-emerald-300 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)] sm:text-sm">
+            TERMINY
+          </span>
+          <span className="mt-0.5 max-w-[88px] truncate text-[10px] font-semibold text-zinc-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] sm:max-w-[96px]">
+            {!isLoaded || nowMs === 0
+              ? "..."
+              : activeExam && activeParts
+                ? formatCompactRemaining(activeParts)
+                : "Dodaj +"}
+          </span>
+        </PixelMoonBody>
       </motion.button>
 
       {/* Rozwijane księżycowe promienie w dół-lewo */}
@@ -523,9 +518,9 @@ export function SubjectsSunHub({
   const radii = getRadii(rayCount);
 
   return (
-    <section className="flex flex-1 flex-col items-center justify-center py-4 sm:py-6">
+    <section className="flex flex-1 flex-col items-center justify-center">
       {/* ================= DESKTOP: DUŻE CENTRALNE SŁOŃCE + PROMYKI 360° ================= */}
-      <div className="relative hidden min-h-[540px] w-full items-center justify-center md:flex">
+      <div className="relative hidden w-full flex-1 items-center justify-center md:flex">
         <div
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
