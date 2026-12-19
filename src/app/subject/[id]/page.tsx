@@ -9,8 +9,6 @@ import {
   ArrowLeft,
   BookOpen,
   BrainCircuit,
-  ChevronDown,
-  ChevronUp,
   Clock,
   FileText,
   Layers,
@@ -62,9 +60,6 @@ export default function SubjectDetailPage() {
   const [isDeletingSubject, setIsDeletingSubject] = useState(false);
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [openNoteMenuId, setOpenNoteMenuId] = useState<string | null>(null);
-  const [expandedNoteIds, setExpandedNoteIds] = useState<
-    Record<string, boolean>
-  >({});
 
   // Stan generatora AI (fiszki / quiz)
   const [activeStudy, setActiveStudy] = useState<ActiveStudyModal | null>(null);
@@ -100,11 +95,9 @@ export default function SubjectDetailPage() {
       };
 
       if (!response.ok) {
-        const fallbackMessage =
-          response.status === 504
-            ? "Przekroczono czas odpowiedzi serwera (HTTP 504). Spróbuj ponownie za chwilę."
-            : `Nie udało się wygenerować materiałów (HTTP ${response.status}).`;
-        setGenerateError(data.error ?? fallbackMessage);
+        setGenerateError(
+          data.error ?? "Nie udało się wygenerować materiałów przez Gemini API."
+        );
         return;
       }
 
@@ -374,48 +367,9 @@ export default function SubjectDetailPage() {
                   </div>
 
                   {note.content ? (
-                    (() => {
-                      const isLongNote =
-                        note.content.length > 420 ||
-                        note.content.split("\n").length > 8;
-                      const isExpanded = Boolean(expandedNoteIds[note.id]);
-
-                      return (
-                        <div>
-                          <p
-                            className={`whitespace-pre-wrap text-sm leading-relaxed text-zinc-300 sm:text-[15px] ${
-                              isLongNote && !isExpanded ? "line-clamp-6" : ""
-                            }`}
-                          >
-                            {note.content}
-                          </p>
-                          {isLongNote && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedNoteIds((prev) => ({
-                                  ...prev,
-                                  [note.id]: !prev[note.id],
-                                }))
-                              }
-                              className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-emerald-400 transition-colors hover:text-emerald-300"
-                            >
-                              {isExpanded ? (
-                                <>
-                                  <ChevronUp className="h-3.5 w-3.5" />
-                                  Zwiń notatkę
-                                </>
-                              ) : (
-                                <>
-                                  <ChevronDown className="h-3.5 w-3.5" />
-                                  Pokaż całą notatkę
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })()
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300 sm:text-[15px]">
+                      {note.content}
+                    </p>
                   ) : (
                     <p className="text-sm italic text-zinc-500">
                       Brak dodatkowej treści.

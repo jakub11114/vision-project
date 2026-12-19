@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Flashcard, QuizQuestion, StudyMode } from "@/types/study";
 
-export const runtime = "edge";
-
 interface GenerateStudyRequest {
   noteContent?: string;
   noteTitle?: string;
@@ -22,6 +20,11 @@ interface GeminiResponsePayload {
   };
 }
 
+const DEFAULT_GEMINI_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-2.5-flash",
+] as const;
+
 interface GeminiModelInfo {
   name?: string;
   supportedGenerationMethods?: string[];
@@ -30,14 +33,6 @@ interface GeminiModelInfo {
 interface GeminiModelsListPayload {
   models?: GeminiModelInfo[];
 }
-
-const DEFAULT_GEMINI_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.8-flash-lite",
-] as const;
-
-const MAX_NOTE_CHARS = 8000;
-const REQUEST_TIMEOUT_MS = 12000;
 
 const FLASHCARDS_SCHEMA = {
   type: "OBJECT",
@@ -80,47 +75,32 @@ const QUIZ_SCHEMA = {
   required: ["questions"],
 };
 
-function sampleLargeNote(content: string): string {
-  if (content.length <= MAX_NOTE_CHARS) return content;
-
-  // Dla bardzo długich notatek pobieramy reprezentatywne fragmenty z początku, środka i końca
-  const sliceSize = Math.floor(MAX_NOTE_CHARS / 3);
-  const start = content.slice(0, sliceSize);
-  const midStart = Math.floor((content.length - sliceSize) / 2);
-  const middle = content.slice(midStart, midStart + sliceSize);
-  const end = content.slice(-sliceSize);
-
-  return `${start}\n\n[...]\n\n${middle}\n\n[...]\n\n${end}`;
-}
-
 function buildPrompt(mode: StudyMode, noteTitle: string, noteContent: string) {
-  const preparedContent = sampleLargeNote(noteContent);
   const sourceBlock = noteTitle
-    ? `Tytuł notatki: ${noteTitle}\n\nTreść notatki:\n${preparedContent}`
-    : `Treść notatki:\n${preparedContent}`;
+    ? `Tytuł notatki: ${noteTitle}\n\nTreść notatki:\n${noteContent}`
+    : `Treść notatki:\n${noteContent}`;
 
   if (mode === "flashcards") {
     return `Jesteś wykładowcą akademickim pomagającym studentowi w nauce.
-Na podstawie poniższej notatki wygeneruj dokładnie 6 zwięzłych, najważniejszych fiszek do nauki w języku polskim (lub w języku notatki, jeśli nie jest po polsku).
-Jeśli notatka zawiera listę pojęć, definicji lub paremii, wybierz kluczowe z różnych części tekstu.
+Na podstawie poniższej notatki wygeneruj od 4 do 8 zwięzłych, wartościowych fiszek do nauki w języku polskim (lub w języku notatki, jeśli nie jest po polsku).
 Każda fiszka ma mieć:
-- "front": konkretne pytanie, pojęcie, paremię lub termin,
-- "back": krótką, precyzyjną odpowiedź, tłumaczenie lub definicję.
+- "front": konkretne pytanie, pojęcie lub termin do zapamiętania,
+- "back": jasną, krótką i precyzyjną odpowiedź lub definicję.
 
-Zwróć WYŁĄCZNIE poprawny JSON: { "flashcards": [{ "front": "...", "back": "..." }] }.
+Zwróć WYŁĄCZNIE poprawny JSON zgodny ze schematem: { "flashcards": [{ "front": "...", "back": "..." }] }.
 
 ${sourceBlock}`;
   }
 
   return `Jesteś wykładowcą akademickim układającym krótki test sprawdzający wiedzę studenta.
-Na podstawie poniższej notatki wygeneruj dokładnie 5 pytań jednokrotnego wyboru (ABCD) w języku polskim (lub w języku notatki, jeśli nie jest po polsku).
+Na podstawie poniższej notatki wygeneruj od 4 do 6 pytań jednokrotnego wyboru (ABCD) w języku polskim (lub w języku notatki, jeśli nie jest po polsku).
 Każde pytanie musi mieć:
 - "question": treść pytania,
 - "options": dokładnie 4 sensowne, zróżnicowane odpowiedzi (bez prefiksów "A.", "B." itd.),
 - "correctIndex": indeks poprawnej odpowiedzi od 0 do 3,
-- "explanation": krótkie (1 zdanie) wyjaśnienie.
+- "explanation": krótkie (1-2 zdania) wyjaśnienie, dlaczego ta odpowiedź jest poprawna.
 
-Zwróć WYŁĄCZNIE poprawny JSON: { "questions": [{ "question": "...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..." }] }.
+Zwróć WYŁĄCZNIE poprawny JSON zgodny ze schematem: { "questions": [{ "question": "...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..." }] }.
 
 ${sourceBlock}`;
 }
@@ -208,37 +188,35 @@ function sanitizeQuiz(parsed: unknown): QuizQuestion[] {
     .filter((item): item is QuizQuestion => item !== null);
 }
 
-async function discoverFallbackFlashModels(
+async function discoverFallbackFlashModel(
   apiKey: string,
   alreadyTried: Set<string>
-): Promise<string[]> {
+): Promise<string | null> {
   try {
     const res = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models",
       {
         headers: { "x-goog-api-key": apiKey },
-        signal: AbortSignal.timeout(4000),
       }
     );
-    if (!res.ok) return [];
+    if (!res.ok) return null;
 
     const payload = (await res.json().catch(() => ({}))) as GeminiModelsListPayload;
-    return (payload.models ?? [])
+    const candidates = (payload.models ?? [])
       .filter(
         (m) =>
           m.name &&
           m.supportedGenerationMethods?.includes("generateContent") &&
           /models\/gemini-[\d.]+-flash/i.test(m.name) &&
-          !/audio|image|tts|robotics|computer-use|embedding|gemini-1\.|gemini-2\.0/i.test(
-            m.name
-          )
+          !/lite|preview|exp|audio|image|tts/i.test(m.name)
       )
       .map((m) => m.name!.replace(/^models\//, ""))
       .filter((name) => !alreadyTried.has(name))
-      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-      .slice(0, 2);
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+    return candidates[0] ?? null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -249,47 +227,30 @@ async function requestModel(
   responseSchema: object
 ): Promise<
   | { ok: true; text: string }
-  | {
-      ok: false;
-      error: string;
-      status: number;
-      retryAnotherModel: boolean;
-    }
+  | { ok: false; error: string; status: number; retryAnotherModel: boolean }
 > {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: prompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 2048,
-          responseMimeType: "application/json",
-          responseSchema,
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }],
         },
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    return {
-      ok: false,
-      error: `Model ${model} przekroczył czas odpowiedzi.`,
-      status: 504,
-      retryAnotherModel: true,
-    };
-  }
+      ],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: "application/json",
+        responseSchema,
+      },
+    }),
+  });
 
   const data = (await response.json().catch(() => ({}))) as GeminiResponsePayload;
 
@@ -308,38 +269,16 @@ async function requestModel(
 
   const message =
     data.error?.message ?? `Błąd Gemini API (HTTP ${response.status}).`;
-
-  const isTransientOrMissing =
+  const isModelUnavailable =
     response.status === 404 ||
-    response.status === 503 ||
-    response.status === 429 ||
-    response.status === 500 ||
-    /high demand|overloaded|unavailable|try again|no longer available|not found|deprecated|not supported/i.test(
-      message
-    );
+    /no longer available|not found|deprecated|not supported/i.test(message);
 
   return {
     ok: false,
     error: message,
     status: response.status,
-    retryAnotherModel: isTransientOrMissing,
+    retryAnotherModel: isModelUnavailable,
   };
-}
-
-function formatFriendlyError(rawError: string, status: number): string {
-  if (
-    status === 503 ||
-    /high demand|overloaded|unavailable/i.test(rawError)
-  ) {
-    return "Serwery Gemini są chwilowo przeciążone (sprawdziliśmy też modele zapasowe). Odczekaj kilka sekund i kliknij „Spróbuj ponownie”.";
-  }
-  if (status === 504) {
-    return "Gemini odpowiadało zbyt długo. Kliknij „Spróbuj ponownie” — przy krótszej kolejce wygeneruje się w kilka sekund.";
-  }
-  if (status === 429 || /quota|resource exhausted|rate/i.test(rawError)) {
-    return "Przekroczono chwilowy limit zapytań darmowego planu Gemini API. Odczekaj ok. 30 sekund i spróbuj ponownie.";
-  }
-  return rawError;
 }
 
 async function callGemini(
@@ -358,7 +297,7 @@ async function callGemini(
   const tried = new Set<string>();
   let lastError = "Nie udało się połączyć z Gemini API.";
   let lastStatus = 502;
-  let canFallback = false;
+  let shouldDiscover = false;
 
   for (const model of initialModels) {
     if (tried.has(model)) continue;
@@ -374,29 +313,27 @@ async function callGemini(
     if (!result.retryAnotherModel) {
       return { error: lastError, status: lastStatus };
     }
-    canFallback = true;
+    shouldDiscover = true;
   }
 
-  if (canFallback) {
-    const discoveredModels = await discoverFallbackFlashModels(apiKey, tried);
-    for (const model of discoveredModels) {
-      tried.add(model);
-      const result = await requestModel(apiKey, model, prompt, responseSchema);
+  if (shouldDiscover) {
+    const discovered = await discoverFallbackFlashModel(apiKey, tried);
+    if (discovered) {
+      const result = await requestModel(
+        apiKey,
+        discovered,
+        prompt,
+        responseSchema
+      );
       if (result.ok) {
         return { text: result.text };
       }
       lastError = result.error;
       lastStatus = result.status;
-      if (!result.retryAnotherModel) {
-        break;
-      }
     }
   }
 
-  return {
-    error: formatFriendlyError(lastError, lastStatus),
-    status: lastStatus,
-  };
+  return { error: lastError, status: lastStatus };
 }
 
 export async function POST(request: Request) {
