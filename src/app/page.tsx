@@ -30,7 +30,7 @@ export default function HomePage() {
   const [deletingSubject, setDeletingSubject] = useState<Subject | null>(null);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+    <main className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       {/* Minimalistyczny nagłówek w lewym górnym rogu (jak na szkicu) */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}
