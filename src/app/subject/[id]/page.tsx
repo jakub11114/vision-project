@@ -100,9 +100,11 @@ export default function SubjectDetailPage() {
       };
 
       if (!response.ok) {
-        setGenerateError(
-          data.error ?? "Nie udało się wygenerować materiałów przez Gemini API."
-        );
+        const fallbackMessage =
+          response.status === 504
+            ? "Przekroczono czas odpowiedzi serwera (HTTP 504). Spróbuj ponownie za chwilę."
+            : `Nie udało się wygenerować materiałów (HTTP ${response.status}).`;
+        setGenerateError(data.error ?? fallbackMessage);
         return;
       }
 
