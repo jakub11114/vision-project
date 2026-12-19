@@ -283,35 +283,35 @@ export function ExamCountdownPanel({
                 </div>
               ) : (
                 <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="rounded-lg border border-emerald-400/25 bg-black/60 py-2">
-                    <span className="block font-pixel text-lg font-bold leading-none text-emerald-300">
+                  <div className="rounded-lg border border-emerald-400/25 bg-black/60 py-2.5">
+                    <span className="block font-display text-2xl font-bold leading-none tabular-nums text-emerald-300">
                       {activeParts.days}
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                    <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                       dni
                     </span>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-black/60 py-2">
-                    <span className="block font-pixel text-lg font-bold leading-none text-zinc-100">
+                  <div className="rounded-lg border border-white/10 bg-black/60 py-2.5">
+                    <span className="block font-display text-2xl font-bold leading-none tabular-nums text-zinc-50">
                       {String(activeParts.hours).padStart(2, "0")}
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                    <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                       godz
                     </span>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-black/60 py-2">
-                    <span className="block font-pixel text-lg font-bold leading-none text-zinc-100">
+                  <div className="rounded-lg border border-white/10 bg-black/60 py-2.5">
+                    <span className="block font-display text-2xl font-bold leading-none tabular-nums text-zinc-50">
                       {String(activeParts.minutes).padStart(2, "0")}
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                    <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                       min
                     </span>
                   </div>
-                  <div className="rounded-lg border border-emerald-400/20 bg-black/60 py-2">
-                    <span className="block font-pixel text-lg font-bold leading-none text-emerald-400">
+                  <div className="rounded-lg border border-emerald-400/20 bg-black/60 py-2.5">
+                    <span className="block font-display text-2xl font-bold leading-none tabular-nums text-emerald-400">
                       {String(activeParts.seconds).padStart(2, "0")}
                     </span>
-                    <span className="mt-1 block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                    <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                       sek
                     </span>
                   </div>
@@ -356,7 +356,7 @@ export function ExamCountdownPanel({
                         </button>
 
                         <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 font-pixel text-[11px] ${
+                          className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
                             parts.isPast
                               ? "bg-white/[0.05] text-zinc-500"
                               : "bg-emerald-500/15 text-emerald-300"
