@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowUpRight,
-  BookOpen,
   Calendar,
   FileText,
   Plus,
@@ -20,6 +19,7 @@ import {
 } from "@/types/study";
 import { ActionMenu } from "@/components/ActionMenu";
 import { PixelTimeCapsule } from "@/components/PixelTimeCapsule";
+import { PixelBook } from "@/components/PixelBook";
 
 type ActiveOrb = "subjects" | "exams" | null;
 
@@ -248,8 +248,8 @@ export function SunburstHub({
             >
               <DecorativeOrbRays />
 
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300 shadow-[0_0_24px_-6px_rgba(16,185,129,0.7)] transition-transform duration-300 group-hover:scale-110">
-                <BookOpen className="h-6 w-6" strokeWidth={1.8} />
+              <div className="mb-2">
+                <PixelBook size="sm" />
               </div>
 
               <span className="font-pixel text-lg font-bold tracking-[0.14em] text-emerald-300 drop-shadow-[0_0_10px_rgba(16,185,129,0.45)] sm:text-xl">
@@ -432,7 +432,9 @@ export function SunburstHub({
                   onClick={() => setActiveOrb(null)}
                   className="relative z-20 flex h-48 w-48 flex-col items-center justify-center rounded-full border border-emerald-400/50 bg-gradient-to-b from-[#112018] via-[#0a100d] to-[#060907] p-5 text-center shadow-[0_0_70px_-10px_rgba(16,185,129,0.7),inset_0_1px_1px_rgba(255,255,255,0.12)]"
                 >
-                  <BookOpen className="mb-2 h-6 w-6 text-emerald-300" />
+                  <div className="mb-1">
+                    <PixelBook size="sm" />
+                  </div>
                   <span className="font-pixel text-base font-bold tracking-[0.14em] text-emerald-300">
                     PRZEDMIOTY
                   </span>
@@ -781,7 +783,9 @@ export function SunburstHub({
               <div className="relative flex h-44 w-44 flex-col items-center justify-center rounded-full border border-emerald-400/45 bg-gradient-to-b from-[#112018] via-[#0a100d] to-[#060907] p-4 text-center shadow-[0_0_50px_-10px_rgba(16,185,129,0.65)]">
                 {activeOrb === "subjects" ? (
                   <>
-                    <BookOpen className="mb-1.5 h-6 w-6 text-emerald-300" />
+                    <div className="mb-1">
+                      <PixelBook size="sm" />
+                    </div>
                     <span className="font-pixel text-base font-bold tracking-[0.14em] text-emerald-300">
                       PRZEDMIOTY
                     </span>
