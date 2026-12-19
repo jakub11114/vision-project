@@ -63,9 +63,9 @@ export function ActionMenu({
           e.stopPropagation();
           setMenuOpen(!isOpen);
         }}
-        className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+        className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
           isOpen
-            ? "border-amber-400/35 bg-amber-400/15 text-amber-300"
+            ? "border-emerald-400/35 bg-emerald-400/15 text-emerald-300"
             : "border-transparent text-zinc-500 hover:border-white/10 hover:bg-white/[0.06] hover:text-zinc-200"
         }`}
       >
@@ -84,7 +84,7 @@ export function ActionMenu({
               e.preventDefault();
               e.stopPropagation();
             }}
-            className="absolute right-0 top-10 z-50 w-40 overflow-hidden rounded-xl border border-white/12 bg-[#14141b]/95 p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.85)] backdrop-blur-md"
+            className="absolute right-0 top-10 z-50 w-40 overflow-hidden rounded-xl border border-white/12 bg-[#111714]/95 p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.85)] backdrop-blur-md"
           >
             <button
               type="button"
@@ -93,9 +93,9 @@ export function ActionMenu({
                 setMenuOpen(false);
                 onEdit();
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-200 transition-colors hover:bg-amber-400/12 hover:text-amber-300"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-200 transition-colors hover:bg-emerald-400/12 hover:text-emerald-300"
             >
-              <Pencil className="h-3.5 w-3.5 text-amber-400/80" />
+              <Pencil className="h-3.5 w-3.5 text-emerald-400/80" />
               Edytuj
             </button>
 

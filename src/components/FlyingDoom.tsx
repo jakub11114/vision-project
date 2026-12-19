@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 
-type VisionMode = "patrol" | "charging" | "firing";
+type DoomMode = "patrol" | "charging" | "firing";
 
 interface PixelStar {
   id: number;
@@ -21,7 +21,7 @@ interface PixelSpark {
   vy: number;
   color: string;
   size: number;
-  life: number; // 0 -> 1
+  life: number;
 }
 
 interface SceneSnapshot {
@@ -31,31 +31,31 @@ interface SceneSnapshot {
   facingLeft: boolean;
   capeFrame: 0 | 1;
   twinkleFrame: 0 | 1;
-  mode: VisionMode;
+  mode: DoomMode;
   star: PixelStar | null;
   sparks: PixelSpark[];
-  beamProgress: number; // 0 -> 1
+  beamProgress: number;
 }
 
 const SPRITE_WIDTH = 132;
 const SPRITE_HEIGHT = 72;
 const PIXEL_STEP = 6;
 
-const SPARK_COLORS = ["#FEF08A", "#FDE047", "#F59E0B", "#DC2626", "#FFFFFF"];
+const SPARK_COLORS = ["#4ADE80", "#10B981", "#A7F3D0", "#CBD5E1", "#FFFFFF"];
 
 function snap(value: number, grid = PIXEL_STEP): number {
   return Math.round(value / grid) * grid;
 }
 
-function getMindStonePosition(
+function getGauntletPosition(
   x: number,
   y: number,
   bobY: number,
   facingLeft: boolean
 ) {
-  // W viewBox 22x12 (skala 6x = 132x72) Kamień Umysłu leży w (18.5, 4.5)
-  const dx = facingLeft ? -45 : 45;
-  const dy = -9;
+  // W viewBox 22x12 (skala 6x = 132x72) wyciągnięta stalowa rękawica Dooma jest w (20.5, 7.5)
+  const dx = facingLeft ? -57 : 57;
+  const dy = 9;
   return {
     x: x + dx,
     y: y + bobY + dy,
@@ -95,12 +95,12 @@ function buildPixelBeamBlocks(
   return blocks;
 }
 
-function PixelVisionSprite({
+function PixelDoomSprite({
   capeFrame,
-  isGlowing,
+  isCasting,
 }: {
   capeFrame: 0 | 1;
-  isGlowing: boolean;
+  isCasting: boolean;
 }) {
   return (
     <svg
@@ -110,97 +110,109 @@ function PixelVisionSprite({
       shapeRendering="crispEdges"
       aria-hidden="true"
       className={
-        isGlowing
-          ? "drop-shadow-[0_0_18px_rgba(253,224,71,0.65)]"
-          : "drop-shadow-[0_0_12px_rgba(245,158,11,0.38)]"
+        isCasting
+          ? "drop-shadow-[0_0_18px_rgba(74,222,128,0.65)]"
+          : "drop-shadow-[0_0_12px_rgba(16,185,129,0.38)]"
       }
     >
-      {/* Złota peleryna (2 klatki animacji falowania) */}
+      {/* Szmaragdowa peleryna Dooma (2 klatki falowania) */}
       {capeFrame === 0 ? (
         <>
-          <rect x="11" y="2" width="3" height="1" fill="#F59E0B" />
-          <rect x="6" y="3" width="5" height="1" fill="#F59E0B" />
-          <rect x="11" y="3" width="2" height="1" fill="#FDE047" />
-          <rect x="13" y="3" width="2" height="1" fill="#D97706" />
-          <rect x="3" y="4" width="3" height="1" fill="#D97706" />
-          <rect x="6" y="4" width="4" height="1" fill="#FCD34D" />
-          <rect x="10" y="4" width="4" height="1" fill="#F59E0B" />
-          <rect x="1" y="5" width="2" height="1" fill="#B45309" />
-          <rect x="3" y="5" width="2" height="1" fill="#F59E0B" />
-          <rect x="5" y="5" width="3" height="1" fill="#D97706" />
+          <rect x="11" y="2" width="3" height="1" fill="#059669" />
+          <rect x="6" y="3" width="5" height="1" fill="#047857" />
+          <rect x="11" y="3" width="2" height="1" fill="#10B981" />
+          <rect x="13" y="3" width="2" height="1" fill="#065F46" />
+          <rect x="3" y="4" width="3" height="1" fill="#065F46" />
+          <rect x="6" y="4" width="4" height="1" fill="#10B981" />
+          <rect x="10" y="4" width="4" height="1" fill="#047857" />
+          <rect x="1" y="5" width="2" height="1" fill="#064E3B" />
+          <rect x="3" y="5" width="2" height="1" fill="#047857" />
+          <rect x="5" y="5" width="3" height="1" fill="#065F46" />
         </>
       ) : (
         <>
-          <rect x="10" y="2" width="4" height="1" fill="#F59E0B" />
-          <rect x="5" y="3" width="5" height="1" fill="#FCD34D" />
-          <rect x="10" y="3" width="3" height="1" fill="#FDE047" />
-          <rect x="13" y="3" width="2" height="1" fill="#D97706" />
-          <rect x="2" y="4" width="3" height="1" fill="#F59E0B" />
-          <rect x="5" y="4" width="5" height="1" fill="#F59E0B" />
-          <rect x="10" y="4" width="4" height="1" fill="#D97706" />
-          <rect x="0" y="4" width="2" height="1" fill="#B45309" />
-          <rect x="4" y="5" width="3" height="1" fill="#B45309" />
+          <rect x="10" y="2" width="4" height="1" fill="#059669" />
+          <rect x="5" y="3" width="5" height="1" fill="#10B981" />
+          <rect x="10" y="3" width="3" height="1" fill="#34D399" />
+          <rect x="13" y="3" width="2" height="1" fill="#065F46" />
+          <rect x="2" y="4" width="3" height="1" fill="#047857" />
+          <rect x="5" y="4" width="5" height="1" fill="#059669" />
+          <rect x="10" y="4" width="4" height="1" fill="#065F46" />
+          <rect x="0" y="4" width="2" height="1" fill="#064E3B" />
+          <rect x="4" y="5" width="3" height="1" fill="#064E3B" />
         </>
       )}
 
-      {/* Kołnierz peleryny */}
-      <rect x="14" y="5" width="1" height="2" fill="#F59E0B" />
+      {/* Szmaragdowy kaptur okalający głowę */}
+      <rect x="16" y="2" width="3" height="1" fill="#059669" />
+      <rect x="15" y="3" width="2" height="1" fill="#047857" />
+      <rect x="19" y="3" width="1" height="1" fill="#059669" />
+      <rect x="15" y="4" width="1" height="2" fill="#065F46" />
+      <rect x="15" y="6" width="1" height="1" fill="#064E3B" />
 
-      {/* Głowa Visiona */}
-      <rect x="16" y="3" width="3" height="1" fill="#DC2626" />
-      <rect x="15" y="4" width="3" height="1" fill="#DC2626" />
-      <rect x="19" y="4" width="1" height="1" fill="#B91C1C" />
-      <rect x="15" y="5" width="3" height="1" fill="#B91C1C" />
-      <rect x="19" y="5" width="1" height="1" fill="#DC2626" />
-      <rect x="16" y="6" width="3" height="1" fill="#991B1B" />
+      {/* Złota zapinka peleryny na ramieniu */}
+      <rect x="14" y="5" width="1" height="1" fill="#FBBF24" />
+      <rect x="14" y="6" width="1" height="1" fill="#065F46" />
 
-      {/* Rozbłysk wokół Kamienia Umysłu podczas ładowania / strzału */}
-      {isGlowing && (
-        <>
-          <rect x="18" y="3" width="1" height="1" fill="#FDE047" />
-          <rect x="19" y="4" width="1" height="1" fill="#FDE047" />
-          <rect x="17" y="4" width="1" height="1" fill="#FBBF24" />
-        </>
-      )}
-
-      {/* Kamień Umysłu (Mind Stone) */}
+      {/* Stalowa żelazna maska Doctor Dooma */}
+      <rect x="17" y="3" width="2" height="1" fill="#CBD5E1" />
+      <rect x="16" y="4" width="1" height="1" fill="#94A3B8" />
+      <rect x="17" y="4" width="1" height="1" fill="#0F172A" />
+      {/* Świecące zielone oko za maską */}
       <rect
         x="18"
         y="4"
         width="1"
         height="1"
-        fill={isGlowing ? "#FFFFFF" : "#FEF08A"}
+        fill={isCasting ? "#FFFFFF" : "#4ADE80"}
       />
+      <rect x="19" y="4" width="1" height="1" fill="#CBD5E1" />
+      <rect x="16" y="5" width="3" height="1" fill="#94A3B8" />
+      <rect x="19" y="5" width="1" height="1" fill="#E2E8F0" />
+      <rect x="16" y="6" width="3" height="1" fill="#64748B" />
 
-      {/* Świecące oko */}
-      <rect x="18" y="5" width="1" height="1" fill="#FDE047" />
+      {/* Stalowa zbroja i szmaragdowa tunika */}
+      <rect x="9" y="6" width="2" height="1" fill="#64748B" />
+      <rect x="11" y="6" width="3" height="1" fill="#047857" />
 
-      {/* Tułów i zbroja */}
-      <rect x="9" y="6" width="2" height="1" fill="#1F2937" />
-      <rect x="11" y="6" width="3" height="1" fill="#991B1B" />
-      <rect x="15" y="6" width="1" height="1" fill="#991B1B" />
+      <rect x="6" y="7" width="4" height="1" fill="#475569" />
+      <rect x="10" y="7" width="3" height="1" fill="#065F46" />
+      <rect x="13" y="7" width="2" height="1" fill="#94A3B8" />
+      <rect x="15" y="7" width="4" height="1" fill="#CBD5E1" />
 
-      <rect x="6" y="7" width="4" height="1" fill="#18222F" />
-      <rect x="10" y="7" width="2" height="1" fill="#B91C1C" />
-      <rect x="12" y="7" width="1" height="1" fill="#FBBF24" />
-      <rect x="13" y="7" width="2" height="1" fill="#B91C1C" />
-      <rect x="15" y="7" width="2" height="1" fill="#1F2937" />
+      {/* Wyciągnięta stalowa rękawica i blask energii */}
+      <rect
+        x="19"
+        y="7"
+        width="1"
+        height="1"
+        fill={isCasting ? "#4ADE80" : "#E2E8F0"}
+      />
+      <rect
+        x="20"
+        y="7"
+        width="1"
+        height="1"
+        fill={isCasting ? "#FFFFFF" : "#94A3B8"}
+      />
+      {isCasting && (
+        <>
+          <rect x="20" y="6" width="1" height="1" fill="#4ADE80" />
+          <rect x="20" y="8" width="1" height="1" fill="#4ADE80" />
+          <rect x="21" y="7" width="1" height="1" fill="#A7F3D0" />
+        </>
+      )}
 
-      {/* Nogi i wyciągnięta ręka do przodu */}
-      <rect x="5" y="8" width="4" height="1" fill="#18222F" />
-      <rect x="10" y="8" width="2" height="1" fill="#1F2937" />
-      <rect x="12" y="8" width="2" height="1" fill="#991B1B" />
-      <rect x="14" y="8" width="3" height="1" fill="#1F2937" />
-      <rect x="17" y="8" width="2" height="1" fill="#DC2626" />
-      <rect x="19" y="8" width="2" height="1" fill="#F59E0B" />
+      {/* Nogi i stalowe buty */}
+      <rect x="5" y="8" width="4" height="1" fill="#64748B" />
+      <rect x="10" y="8" width="2" height="1" fill="#064E3B" />
+      <rect x="12" y="8" width="3" height="1" fill="#475569" />
+      <rect x="5" y="9" width="2" height="1" fill="#475569" />
+      <rect x="12" y="9" width="2" height="1" fill="#334155" />
 
-      {/* Druga noga */}
-      <rect x="5" y="9" width="2" height="1" fill="#111827" />
-      <rect x="12" y="9" width="2" height="1" fill="#111827" />
-
-      {/* Złote buty */}
-      <rect x="3" y="8" width="2" height="1" fill="#F59E0B" />
-      <rect x="2" y="9" width="3" height="1" fill="#D97706" />
+      {/* Stalowe buty */}
+      <rect x="3" y="8" width="2" height="1" fill="#CBD5E1" />
+      <rect x="2" y="9" width="3" height="1" fill="#94A3B8" />
     </svg>
   );
 }
@@ -221,37 +233,37 @@ function PixelStarSprite({
       aria-hidden="true"
       className={
         isHit
-          ? "drop-shadow-[0_0_16px_rgba(254,240,138,0.95)]"
-          : "drop-shadow-[0_0_10px_rgba(245,158,11,0.55)]"
+          ? "drop-shadow-[0_0_16px_rgba(167,243,208,0.95)]"
+          : "drop-shadow-[0_0_10px_rgba(16,185,129,0.55)]"
       }
     >
       {/* Pionowe i poziome ramiona pikselowej gwiazdy */}
-      <rect x="4" y="1" width="1" height="7" fill={isHit ? "#FFFFFF" : "#F59E0B"} />
-      <rect x="1" y="4" width="7" height="1" fill={isHit ? "#FFFFFF" : "#F59E0B"} />
-      <rect x="4" y="2" width="1" height="5" fill={isHit ? "#FFFFFF" : "#FDE047"} />
-      <rect x="2" y="4" width="5" height="1" fill={isHit ? "#FFFFFF" : "#FDE047"} />
+      <rect x="4" y="1" width="1" height="7" fill={isHit ? "#FFFFFF" : "#10B981"} />
+      <rect x="1" y="4" width="7" height="1" fill={isHit ? "#FFFFFF" : "#10B981"} />
+      <rect x="4" y="2" width="1" height="5" fill={isHit ? "#FFFFFF" : "#6EE7B7"} />
+      <rect x="2" y="4" width="5" height="1" fill={isHit ? "#FFFFFF" : "#6EE7B7"} />
 
       {/* Środek gwiazdy */}
-      <rect x="3" y="3" width="3" height="3" fill={isHit ? "#FFFFFF" : "#FEF08A"} />
+      <rect x="3" y="3" width="3" height="3" fill={isHit ? "#FFFFFF" : "#ECFDF5"} />
 
       {/* Mrugające piksele po skosie */}
       {twinkleFrame === 1 && (
         <>
-          <rect x="2" y="2" width="1" height="1" fill="#FBBF24" />
-          <rect x="6" y="2" width="1" height="1" fill="#FBBF24" />
-          <rect x="2" y="6" width="1" height="1" fill="#FBBF24" />
-          <rect x="6" y="6" width="1" height="1" fill="#FBBF24" />
-          <rect x="4" y="0" width="1" height="1" fill="#FEF08A" />
-          <rect x="4" y="8" width="1" height="1" fill="#FEF08A" />
-          <rect x="0" y="4" width="1" height="1" fill="#FEF08A" />
-          <rect x="8" y="4" width="1" height="1" fill="#FEF08A" />
+          <rect x="2" y="2" width="1" height="1" fill="#34D399" />
+          <rect x="6" y="2" width="1" height="1" fill="#34D399" />
+          <rect x="2" y="6" width="1" height="1" fill="#34D399" />
+          <rect x="6" y="6" width="1" height="1" fill="#34D399" />
+          <rect x="4" y="0" width="1" height="1" fill="#A7F3D0" />
+          <rect x="4" y="8" width="1" height="1" fill="#A7F3D0" />
+          <rect x="0" y="4" width="1" height="1" fill="#A7F3D0" />
+          <rect x="8" y="4" width="1" height="1" fill="#A7F3D0" />
         </>
       )}
     </svg>
   );
 }
 
-export function FlyingVision() {
+export function FlyingDoom() {
   const prefersReducedMotion = useReducedMotion();
   const [scene, setScene] = useState<SceneSnapshot | null>(null);
 
@@ -272,21 +284,42 @@ export function FlyingVision() {
       y: Math.max(80, Math.min(height - 80, height * (0.14 + Math.random() * 0.72))),
     });
 
-    const spawnStar = (vx: number, vy: number, now: number, nextId: number): PixelStar => {
+    const spawnStar = (
+      vx: number,
+      vy: number,
+      now: number,
+      nextId: number
+    ): PixelStar => {
       for (let attempt = 0; attempt < 8; attempt++) {
-        const sx = Math.max(60, Math.min(width - 60, width * (0.1 + Math.random() * 0.8)));
-        const sy = Math.max(70, Math.min(height - 70, height * (0.12 + Math.random() * 0.76)));
+        const sx = Math.max(
+          60,
+          Math.min(width - 60, width * (0.1 + Math.random() * 0.8))
+        );
+        const sy = Math.max(
+          70,
+          Math.min(height - 70, height * (0.12 + Math.random() * 0.76))
+        );
         const dist = Math.hypot(sx - vx, sy - vy);
         if (dist >= 160 && dist <= Math.max(480, width * 0.65)) {
           return { id: nextId, x: sx, y: sy, bornAt: now, hit: false };
         }
       }
-      const fallbackX = vx > width / 2 ? Math.max(80, vx - 240) : Math.min(width - 80, vx + 240);
-      const fallbackY = Math.max(90, Math.min(height - 90, vy + (Math.random() > 0.5 ? 90 : -90)));
+      const fallbackX =
+        vx > width / 2
+          ? Math.max(80, vx - 240)
+          : Math.min(width - 80, vx + 240);
+      const fallbackY = Math.max(
+        90,
+        Math.min(height - 90, vy + (Math.random() > 0.5 ? 90 : -90))
+      );
       return { id: nextId, x: fallbackX, y: fallbackY, bornAt: now, hit: false };
     };
 
-    const createBurstSparks = (sx: number, sy: number, baseId: number): PixelSpark[] => {
+    const createBurstSparks = (
+      sx: number,
+      sy: number,
+      baseId: number
+    ): PixelSpark[] => {
       const count = 10;
       const result: PixelSpark[] = [];
       for (let i = 0; i < count; i++) {
@@ -310,7 +343,7 @@ export function FlyingVision() {
     let y = Math.min(height * 0.22, 180);
     let facingLeft = false;
     let target = pickPatrolTarget();
-    let mode: VisionMode = "patrol";
+    let mode: DoomMode = "patrol";
     let modeStartedAt = performance.now();
     let nextStarAt = performance.now() + 2600;
     let star: PixelStar | null = null;
@@ -329,7 +362,6 @@ export function FlyingVision() {
       const capeFrame: 0 | 1 = Math.floor(now / 220) % 2 === 0 ? 0 : 1;
       const twinkleFrame: 0 | 1 = Math.floor(now / 260) % 2 === 0 ? 0 : 1;
 
-      // Aktualizacja pikselowych iskier po trafieniu
       if (sparks.length > 0) {
         sparks = sparks
           .map((spark) => ({
@@ -346,7 +378,6 @@ export function FlyingVision() {
       let beamProgress = 0;
 
       if (mode === "patrol") {
-        // Poruszanie się w stronę punktu patrolu
         const dx = target.x - x;
         const dy = target.y - y;
         const dist = Math.hypot(dx, dy);
@@ -363,12 +394,10 @@ export function FlyingVision() {
           }
         }
 
-        // Pojawienie się nowej małej pikselowej gwiazdy
         if (!star && now >= nextStarAt) {
           star = spawnStar(x, y, now, idCounter++);
         }
 
-        // Po chwili od pojawienia się gwiazdy Vision namierza ją i ładuje Kamień Umysłu
         if (star && now - star.bornAt >= 750) {
           facingLeft = star.x < x;
           mode = "charging";
@@ -405,7 +434,6 @@ export function FlyingVision() {
         }
       }
 
-      // Renderujemy ~30 FPS dla autentycznego retro feelingu i niskiego użycia CPU
       if (now - lastRender >= 33) {
         lastRender = now;
         setScene({
@@ -440,7 +468,7 @@ export function FlyingVision() {
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
       >
         <div className="absolute right-8 top-24 opacity-50">
-          <PixelVisionSprite capeFrame={0} isGlowing={false} />
+          <PixelDoomSprite capeFrame={0} isCasting={false} />
         </div>
       </div>
     );
@@ -448,7 +476,7 @@ export function FlyingVision() {
 
   if (!scene) return null;
 
-  const stone = getMindStonePosition(
+  const gauntlet = getGauntletPosition(
     scene.x,
     scene.y,
     scene.bobY,
@@ -458,81 +486,78 @@ export function FlyingVision() {
   const beamBlocks =
     scene.mode === "firing" && scene.star
       ? buildPixelBeamBlocks(
-          stone.x,
-          stone.y,
+          gauntlet.x,
+          gauntlet.y,
           scene.star.x,
           scene.star.y,
           scene.beamProgress
         )
       : [];
 
-  const isGlowing = scene.mode === "charging" || scene.mode === "firing";
+  const isCasting = scene.mode === "charging" || scene.mode === "firing";
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Pikselowy laser z Kamienia Umysłu oraz iskry po trafieniu gwiazdy */}
-      <svg
-        className="fixed inset-0 h-full w-full"
-        shapeRendering="crispEdges"
-      >
+      {/* Pikselowa zielona wiązka energii Dooma oraz iskry po trafieniu */}
+      <svg className="fixed inset-0 h-full w-full" shapeRendering="crispEdges">
         {beamBlocks.map((block, index) => (
           <g key={`${block.x}-${block.y}-${index}`}>
-            {/* Zewnętrzna złoto-karmazynowa poświata wiązki */}
+            {/* Zewnętrzna szmaragdowa poświata wiązki */}
             <rect
               x={block.x - 2}
               y={block.y - 2}
               width="10"
               height="10"
-              fill="#F59E0B"
-              opacity="0.32"
+              fill="#10B981"
+              opacity="0.34"
             />
-            {/* Główny pikselowy promień */}
+            {/* Główny pikselowy promień energii */}
             <rect
               x={block.x}
               y={block.y}
               width="6"
               height="6"
-              fill="#FDE047"
+              fill="#4ADE80"
               opacity="0.95"
             />
-            {/* Jasny rdzeń lasera */}
+            {/* Jasny rdzeń wiązki */}
             <rect
               x={block.x + 1}
               y={block.y + 1}
               width="4"
               height="4"
-              fill="#FFFFFF"
-              opacity="0.9"
+              fill="#ECFDF5"
+              opacity="0.92"
             />
           </g>
         ))}
 
-        {/* Rozbłysk ładowania na czole Visiona */}
+        {/* Kula ładowanej energii na stalowej rękawicy Dooma */}
         {scene.mode === "charging" && (
           <g>
             <rect
-              x={snap(stone.x, 3) - 6}
-              y={snap(stone.y, 3) - 6}
+              x={snap(gauntlet.x, 3) - 6}
+              y={snap(gauntlet.y, 3) - 6}
               width="12"
               height="12"
-              fill="#F59E0B"
-              opacity="0.4"
+              fill="#10B981"
+              opacity="0.45"
             />
             <rect
-              x={snap(stone.x, 3) - 3}
-              y={snap(stone.y, 3) - 3}
+              x={snap(gauntlet.x, 3) - 3}
+              y={snap(gauntlet.y, 3) - 3}
               width="6"
               height="6"
-              fill="#FEF08A"
+              fill="#A7F3D0"
               opacity="0.95"
             />
           </g>
         )}
 
-        {/* Rozbłysk uderzenia na gwieździe */}
+        {/* Rozbłysk trafienia na gwieździe */}
         {scene.mode === "firing" && scene.star && scene.beamProgress >= 0.85 && (
           <g>
             <rect
@@ -540,16 +565,16 @@ export function FlyingVision() {
               y={snap(scene.star.y, 3) - 12}
               width="24"
               height="24"
-              fill="#F59E0B"
-              opacity="0.35"
+              fill="#10B981"
+              opacity="0.38"
             />
             <rect
               x={snap(scene.star.x, 3) - 6}
               y={snap(scene.star.y, 3) - 6}
               width="12"
               height="12"
-              fill="#FFFFFF"
-              opacity="0.9"
+              fill="#ECFDF5"
+              opacity="0.92"
             />
           </g>
         )}
@@ -585,13 +610,13 @@ export function FlyingVision() {
         </div>
       )}
 
-      {/* Pikselowy Vision */}
+      {/* Pikselowy Doctor Doom */}
       <div
         className="absolute -translate-x-1/2 -translate-y-1/2 will-change-transform"
         style={{
           left: `${scene.x}px`,
           top: `${scene.y + scene.bobY}px`,
-          opacity: 0.72,
+          opacity: 0.76,
         }}
       >
         <div
@@ -600,34 +625,34 @@ export function FlyingVision() {
             transform: scene.facingLeft ? "scaleX(-1)" : "scaleX(1)",
           }}
         >
-          {/* Subtelna złota poświata Kamienia Umysłu */}
+          {/* Zielona poświata energii wokół rękawicy / maski */}
           <div
-            className={`pointer-events-none absolute right-2 top-3 rounded-full blur-md transition-all duration-150 ${
-              isGlowing
-                ? "h-12 w-12 bg-amber-300/45"
-                : "h-9 w-9 bg-amber-400/25"
+            className={`pointer-events-none absolute right-0 top-5 rounded-full blur-md transition-all duration-150 ${
+              isCasting
+                ? "h-12 w-12 bg-emerald-400/45"
+                : "h-9 w-9 bg-emerald-500/20"
             }`}
           />
 
-          {/* Pikselowy ślad za peleryną (poza obrysem sprite'a dla idealnego celowania) */}
+          {/* Pikselowy ślad energii za szmaragdową peleryną */}
           <div className="absolute -left-3.5 top-1/2 flex -translate-y-1/2 flex-col gap-2">
             <span
-              className="block h-1.5 w-1.5 bg-amber-300"
+              className="block h-1.5 w-1.5 bg-emerald-400"
               style={{ opacity: scene.capeFrame === 0 ? 0.75 : 0.2 }}
             />
             <span
-              className="block h-1.5 w-1.5 bg-red-500"
-              style={{ opacity: scene.capeFrame === 1 ? 0.7 : 0.18 }}
+              className="block h-1.5 w-1.5 bg-slate-300"
+              style={{ opacity: scene.capeFrame === 1 ? 0.65 : 0.18 }}
             />
             <span
-              className="block h-1.5 w-1.5 bg-amber-400"
+              className="block h-1.5 w-1.5 bg-emerald-500"
               style={{ opacity: scene.capeFrame === 0 ? 0.55 : 0.25 }}
             />
           </div>
 
-          <PixelVisionSprite
+          <PixelDoomSprite
             capeFrame={scene.capeFrame}
-            isGlowing={isGlowing}
+            isCasting={isCasting}
           />
         </div>
       </div>

@@ -86,18 +86,18 @@ export function AddNoteModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 32, scale: 0.98 }}
             transition={{ type: "spring", damping: 28, stiffness: 360 }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-3xl border border-white/10 bg-[#101015] shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:rounded-2xl"
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-t-3xl border border-white/10 bg-[#0d110f] shadow-[0_24px_80px_rgba(0,0,0,0.88)] sm:rounded-2xl"
           >
-            <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-700" />
+            <div className="h-[2px] w-full bg-gradient-to-r from-emerald-700 via-emerald-400 to-slate-300/60" />
 
             <div className="p-6 pb-8 sm:pb-6">
               <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-zinc-700 sm:hidden" />
 
               <div className="mb-5 flex items-start justify-between gap-3">
                 <div>
-                  <div className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-amber-300/90">
+                  <div className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300/90">
                     <span
-                      className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
+                      className="h-1.5 w-1.5 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
                       aria-hidden="true"
                     />
                     {subjectName}
@@ -137,7 +137,7 @@ export function AddNoteModal({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="np. Wykład 4 — Zapytania SQL i indeksy"
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 disabled:opacity-60 sm:text-sm"
+                    className="w-full rounded-xl border border-white/10 bg-black/55 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-emerald-400/70 focus:bg-black/75 focus:outline-none focus:ring-1 focus:ring-emerald-400/25 disabled:opacity-60 sm:text-sm"
                   />
                 </div>
 
@@ -155,7 +155,7 @@ export function AddNoteModal({
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Zapisz najważniejsze pojęcia, wzory, definicje albo pytania na egzamin..."
-                    className="w-full resize-y rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base leading-relaxed text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 disabled:opacity-60 sm:text-sm"
+                    className="w-full resize-y rounded-xl border border-white/10 bg-black/55 px-3.5 py-2.5 text-base leading-relaxed text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-emerald-400/70 focus:bg-black/75 focus:outline-none focus:ring-1 focus:ring-emerald-400/25 disabled:opacity-60 sm:text-sm"
                   />
                 </div>
 
@@ -171,7 +171,7 @@ export function AddNoteModal({
                   <button
                     type="submit"
                     disabled={!canSubmit}
-                    className="w-full rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:to-amber-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+                    className="w-full rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70 hover:from-emerald-700 hover:to-teal-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                   >
                     {isSaving
                       ? "Zapisywanie..."

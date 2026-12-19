@@ -73,9 +73,9 @@ export function ConfirmDeleteModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 28, scale: 0.98 }}
             transition={{ type: "spring", damping: 28, stiffness: 360 }}
-            className="relative z-10 w-full max-w-sm overflow-hidden rounded-t-3xl border border-red-500/25 bg-[#101015] shadow-[0_24px_80px_rgba(0,0,0,0.9)] sm:rounded-2xl"
+            className="relative z-10 w-full max-w-sm overflow-hidden rounded-t-3xl border border-red-500/25 bg-[#0d110f] shadow-[0_24px_80px_rgba(0,0,0,0.9)] sm:rounded-2xl"
           >
-            <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-red-500 to-amber-500/70" />
+            <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-red-500 to-slate-300/45" />
 
             <div className="p-6 pb-8 sm:pb-6">
               <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-zinc-700 sm:hidden" />

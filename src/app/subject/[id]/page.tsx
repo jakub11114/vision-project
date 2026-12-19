@@ -49,12 +49,12 @@ export default function SubjectDetailPage() {
     return (
       <main className="mx-auto min-h-dvh max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="mb-6 h-5 w-36 animate-pulse rounded-md bg-white/10" />
-        <div className="mb-8 h-36 animate-pulse rounded-2xl border border-white/[0.07] bg-[#101015]" />
+        <div className="mb-8 h-36 animate-pulse rounded-2xl border border-white/[0.07] bg-[#0d110f]" />
         <div className="space-y-4">
           {[0, 1].map((item) => (
             <div
               key={item}
-              className="h-32 animate-pulse rounded-2xl border border-white/[0.07] bg-[#101015]"
+              className="h-32 animate-pulse rounded-2xl border border-white/[0.07] bg-[#0d110f]"
             />
           ))}
         </div>
@@ -65,7 +65,7 @@ export default function SubjectDetailPage() {
   if (!subject) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-4xl flex-col items-center justify-center px-4 py-12 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-amber-400/10 text-amber-300">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
           <BookOpen className="h-6 w-6" />
         </div>
         <h1 className="text-xl font-semibold text-zinc-100">
@@ -77,9 +77,9 @@ export default function SubjectDetailPage() {
         </p>
         <Link
           href="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70"
         >
-          <ArrowLeft className="h-4 w-4 text-amber-200" />
+          <ArrowLeft className="h-4 w-4 text-emerald-100" />
           Wróć do przedmiotów
         </Link>
       </main>
@@ -97,7 +97,7 @@ export default function SubjectDetailPage() {
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-lg py-1 pr-2 text-sm font-medium text-zinc-400 transition-colors hover:text-amber-300"
+          className="inline-flex items-center gap-2 rounded-lg py-1 pr-2 text-sm font-medium text-zinc-400 transition-colors hover:text-emerald-300"
         >
           <ArrowLeft className="h-4 w-4" />
           Wszystkie przedmioty
@@ -112,13 +112,13 @@ export default function SubjectDetailPage() {
           className="mb-6 flex flex-col gap-3 rounded-2xl border border-red-500/30 bg-red-950/35 p-4 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             <p className="leading-relaxed">{error}</p>
           </div>
           <button
             type="button"
             onClick={() => void refreshSubjects()}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-400/30 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:bg-white/10"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-emerald-400/30 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-emerald-200 transition-colors hover:bg-white/10"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Odśwież
@@ -131,12 +131,12 @@ export default function SubjectDetailPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className={`relative mb-8 rounded-2xl border border-white/[0.08] bg-[#101015]/90 backdrop-blur-md shadow-[0_12px_38px_-14px_rgba(0,0,0,0.85)] ${
+        className={`relative mb-8 rounded-2xl border border-white/[0.08] bg-[#0d110f]/90 backdrop-blur-md shadow-[0_12px_38px_-14px_rgba(0,0,0,0.85)] ${
           isHeaderMenuOpen ? "z-30" : "z-10"
         }`}
       >
         <div className="overflow-hidden rounded-t-2xl">
-          <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-800/40" />
+          <div className="h-[2px] w-full bg-gradient-to-r from-emerald-700 via-emerald-400 to-slate-300/45" />
         </div>
 
         {/* 3 kropki w prawym górnym rogu karty przedmiotu */}
@@ -151,7 +151,7 @@ export default function SubjectDetailPage() {
 
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 sm:pr-16">
           <div className="flex items-start gap-4 pr-10 sm:pr-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/25 bg-gradient-to-br from-red-500/15 to-amber-500/10 text-amber-300">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/15 to-slate-400/10 text-emerald-300">
               <BookOpen className="h-6 w-6" strokeWidth={1.8} />
             </div>
 
@@ -160,7 +160,7 @@ export default function SubjectDetailPage() {
                 {subject.name}
               </h1>
               <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-                <FileText className="h-3.5 w-3.5 text-amber-400/75" />
+                <FileText className="h-3.5 w-3.5 text-emerald-400/80" />
                 {formatNotesCount(subject.notes.length)}
               </div>
             </div>
@@ -171,9 +171,9 @@ export default function SubjectDetailPage() {
             whileTap={{ scale: 0.97 }}
             type="button"
             onClick={() => setIsCreateNoteOpen(true)}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-3 text-sm font-medium text-white shadow-[0_0_26px_-6px_rgba(220,38,38,0.8)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:via-red-500 hover:to-amber-600/90 hover:shadow-[0_0_32px_-6px_rgba(245,158,11,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070709] sm:w-auto sm:py-2.5"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-4 py-3 text-sm font-medium text-white shadow-[0_0_26px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70 hover:from-emerald-700 hover:via-emerald-500 hover:to-teal-600/90 hover:shadow-[0_0_32px_-6px_rgba(52,211,153,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060807] sm:w-auto sm:py-2.5"
           >
-            <Plus className="h-4 w-4 text-amber-200" strokeWidth={2.4} />
+            <Plus className="h-4 w-4 text-emerald-100" strokeWidth={2.4} />
             Nowa notatka
           </motion.button>
         </div>
@@ -184,9 +184,9 @@ export default function SubjectDetailPage() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#101015]/80 px-6 py-16 text-center"
+          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#0d110f]/80 px-6 py-16 text-center"
         >
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/25 bg-gradient-to-br from-red-500/15 to-amber-500/10 text-amber-300">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/15 to-slate-400/10 text-emerald-300">
             <FileText className="h-6 w-6" />
           </div>
           <h2 className="text-base font-semibold text-zinc-100">
@@ -199,9 +199,9 @@ export default function SubjectDetailPage() {
           <button
             type="button"
             onClick={() => setIsCreateNoteOpen(true)}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70"
           >
-            <Plus className="h-4 w-4 text-amber-200" />
+            <Plus className="h-4 w-4 text-emerald-100" />
             Dodaj pierwszą notatkę
           </button>
         </motion.div>
@@ -226,7 +226,7 @@ export default function SubjectDetailPage() {
                     delay: Math.min(index * 0.04, 0.2),
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`relative rounded-2xl border border-white/[0.08] bg-[#101015]/90 p-5 backdrop-blur-md shadow-[0_8px_28px_-14px_rgba(0,0,0,0.8)] transition-colors hover:border-amber-400/25 sm:p-6 ${
+                  className={`relative rounded-2xl border border-white/[0.08] bg-[#0d110f]/90 p-5 backdrop-blur-md shadow-[0_8px_28px_-14px_rgba(0,0,0,0.8)] transition-colors hover:border-emerald-400/30 sm:p-6 ${
                     isMenuOpen ? "z-30" : "z-0"
                   }`}
                 >
@@ -239,7 +239,7 @@ export default function SubjectDetailPage() {
                         dateTime={note.createdAt}
                         className="mt-1 inline-flex items-center gap-1.5 text-xs text-zinc-500"
                       >
-                        <Clock className="h-3.5 w-3.5 text-amber-400/70" />
+                        <Clock className="h-3.5 w-3.5 text-emerald-400/75" />
                         {formatPolishDate(note.createdAt)}
                       </time>
                     </div>

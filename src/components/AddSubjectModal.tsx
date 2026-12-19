@@ -78,9 +78,9 @@ export function AddSubjectModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 32, scale: 0.98 }}
             transition={{ type: "spring", damping: 28, stiffness: 360 }}
-            className="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl border border-white/10 bg-[#101015] shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:rounded-2xl"
+            className="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl border border-white/10 bg-[#0d110f] shadow-[0_24px_80px_rgba(0,0,0,0.88)] sm:rounded-2xl"
           >
-            <div className="h-[2px] w-full bg-gradient-to-r from-red-700 via-amber-400 to-red-700" />
+            <div className="h-[2px] w-full bg-gradient-to-r from-emerald-700 via-emerald-400 to-slate-300/60" />
 
             <div className="p-6 pb-8 sm:pb-6">
               <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-zinc-700 sm:hidden" />
@@ -127,7 +127,7 @@ export function AddSubjectModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="np. Bazy danych, Fizyka, Statystyka..."
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-amber-400/70 focus:bg-black/70 focus:outline-none focus:ring-1 focus:ring-amber-400/25 disabled:opacity-60 sm:text-sm"
+                    className="w-full rounded-xl border border-white/10 bg-black/55 px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-emerald-400/70 focus:bg-black/75 focus:outline-none focus:ring-1 focus:ring-emerald-400/25 disabled:opacity-60 sm:text-sm"
                   />
                 </div>
 
@@ -143,7 +143,7 @@ export function AddSubjectModal({
                   <button
                     type="submit"
                     disabled={!name.trim() || isSaving}
-                    className="w-full rounded-xl border border-amber-400/40 bg-gradient-to-r from-red-700 via-red-600 to-red-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.75)] transition-all hover:border-amber-300/70 hover:from-red-600 hover:to-amber-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+                    className="w-full rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)] transition-all hover:border-emerald-200/70 hover:from-emerald-700 hover:to-teal-600/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                   >
                     {isSaving
                       ? "Zapisywanie..."

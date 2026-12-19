@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Pixelify_Sans, Space_Grotesk } from "next/font/google";
 import { StudyProvider } from "@/context/StudyContext";
-import { FlyingVision } from "@/components/FlyingVision";
+import { FlyingDoom } from "@/components/FlyingDoom";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -24,15 +24,15 @@ const pixelifySans = Pixelify_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "VISION — Materiały i notatki ze studiów",
+  title: "DOOM — Materiały i notatki ze studiów",
   description:
-    "Minimalistyczna aplikacja do porządkowania przedmiotów i notatek ze studiów.",
+    "Minimalistyczna aplikacja do porządkowania przedmiotów i notatek ze studiów w klimacie Doctor Dooma.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#070709",
+  themeColor: "#060807",
 };
 
 export default function RootLayout({
@@ -45,9 +45,9 @@ export default function RootLayout({
       lang="pl"
       className={`${manrope.variable} ${spaceGrotesk.variable} ${pixelifySans.variable} dark`}
     >
-      <body className="min-h-dvh bg-[#070709] font-sans text-zinc-100 antialiased selection:bg-red-600 selection:text-amber-100">
+      <body className="min-h-dvh bg-[#060807] font-sans text-zinc-100 antialiased selection:bg-emerald-600 selection:text-emerald-50">
         <StudyProvider>
-          <FlyingVision />
+          <FlyingDoom />
           <div className="relative z-10">{children}</div>
         </StudyProvider>
       </body>
