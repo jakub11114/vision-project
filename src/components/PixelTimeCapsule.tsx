@@ -24,7 +24,7 @@ export function PixelTimeCapsule({ size = "md" }: PixelTimeCapsuleProps) {
 
   return (
     <motion.div
-      animate={prefersReducedMotion ? undefined : { y: [-2, 2, -2] }}
+      animate={prefersReducedMotion === true ? undefined : { y: [-2, 2, -2] }}
       transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
       className="relative flex shrink-0 items-center justify-center"
       aria-hidden="true"

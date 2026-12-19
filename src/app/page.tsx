@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useStudy } from "@/context/StudyContext";
-import { SunburstHub } from "@/components/SunburstHub";
+import { ExamsMoonWidget, SubjectsSunHub } from "@/components/SunburstHub";
 import { AddSubjectModal } from "@/components/AddSubjectModal";
 import { AddExamModal } from "@/components/AddExamModal";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
@@ -31,12 +31,12 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-7xl flex-col px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
-      {/* Minimalistyczny nagłówek w lewym górnym rogu (jak na szkicu) */}
+      {/* Górny pasek: po lewej VISION, po prawej u góry księżyc TERMINY */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="mb-4 flex items-center justify-between"
+        className="flex items-start justify-between gap-4"
       >
         <div className="inline-flex items-center gap-2.5 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-emerald-950/55 via-[#0f1512]/90 to-slate-900/50 px-3.5 py-2 shadow-[0_0_26px_-10px_rgba(16,185,129,0.6)] sm:px-4 sm:py-2.5">
           <span
@@ -56,6 +56,16 @@ export default function HomePage() {
             Notatnik studiów
           </span>
         </div>
+
+        {/* Mniejszy księżyc TERMINY w prawym górnym rogu */}
+        <ExamsMoonWidget
+          exams={exams}
+          isLoaded={isLoaded}
+          onAddExamClick={() => setIsAddExamOpen(true)}
+          onDeleteExam={(examId) => {
+            void deleteExam(examId);
+          }}
+        />
       </motion.header>
 
       {/* Baner błędu połączenia z Supabase */}
@@ -63,7 +73,7 @@ export default function HomePage() {
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-4 flex flex-col gap-3 rounded-2xl border border-red-500/30 bg-red-950/35 p-4 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex flex-col gap-3 rounded-2xl border border-red-500/30 bg-red-950/35 p-4 text-sm text-red-200 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
@@ -80,18 +90,13 @@ export default function HomePage() {
         </motion.div>
       )}
 
-      {/* Centralny układ dwóch kręgów z promykami */}
-      <SunburstHub
+      {/* Wielkie centralne słońce PRZEDMIOTY z promykami */}
+      <SubjectsSunHub
         subjects={subjects}
-        exams={exams}
         isLoaded={isLoaded}
         onAddSubjectClick={() => setIsCreateModalOpen(true)}
         onEditSubject={(item) => setEditingSubject(item)}
         onDeleteSubject={(item) => setDeletingSubject(item)}
-        onAddExamClick={() => setIsAddExamOpen(true)}
-        onDeleteExam={(examId) => {
-          void deleteExam(examId);
-        }}
       />
 
       {/* Modal dodawania przedmiotu */}

@@ -19,19 +19,7 @@ import {
 import { ActionMenu } from "@/components/ActionMenu";
 import { PixelTimeCapsule } from "@/components/PixelTimeCapsule";
 import { PixelBook } from "@/components/PixelBook";
-
-type ActiveOrb = "subjects" | "exams" | null;
-
-interface SunburstHubProps {
-  subjects: Subject[];
-  exams: Exam[];
-  isLoaded: boolean;
-  onAddSubjectClick: () => void;
-  onEditSubject: (subject: Subject) => void;
-  onDeleteSubject: (subject: Subject) => void;
-  onAddExamClick: () => void;
-  onDeleteExam: (examId: string) => void;
-}
+import { PixelMoon } from "@/components/PixelMoon";
 
 interface CountdownParts {
   isPast: boolean;
@@ -73,18 +61,12 @@ function formatCompactRemaining(parts: CountdownParts): string {
   return `za ${Math.max(1, parts.minutes)} min`;
 }
 
-function getRayAngles(count: number, side: "left" | "right"): number[] {
+function getSunRayAngles(count: number): number[] {
   if (count <= 0) return [];
-  if (count === 1) return [side === "left" ? Math.PI : 0];
-  if (count === 2) {
-    return side === "left"
-      ? [-Math.PI * 0.76, Math.PI * 0.76]
-      : [-Math.PI * 0.24, Math.PI * 0.24];
-  }
+  if (count === 1) return [0];
+  if (count === 2) return [Math.PI, 0];
   if (count === 3) {
-    return side === "left"
-      ? [-Math.PI * 0.55, Math.PI, Math.PI * 0.55]
-      : [-Math.PI * 0.45, 0, Math.PI * 0.45];
+    return [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6];
   }
   if (count === 4) {
     return [
@@ -101,36 +83,41 @@ function getRayAngles(count: number, side: "left" | "right"): number[] {
   return angles;
 }
 
-/** Dekoracyjne krótkie promyki wokół nieotwartego koła (jak na szkicu) */
-function DecorativeOrbRays({ isActive }: { isActive: boolean }) {
+/** Dekoracyjne promyki wokół centralnego słońca PRZEDMIOTY */
+function DecorativeSunRays({ isActive }: { isActive: boolean }) {
   const rays = [
-    { deg: -90, len: 22 },
-    { deg: -50, len: 28 },
-    { deg: -10, len: 18 },
-    { deg: 25, len: 24 },
-    { deg: 68, len: 19 },
-    { deg: 112, len: 22 },
-    { deg: 152, len: 26 },
-    { deg: 192, len: 20 },
-    { deg: 230, len: 18 },
+    { deg: -90, len: 26 },
+    { deg: -60, len: 20 },
+    { deg: -30, len: 30 },
+    { deg: 0, len: 22 },
+    { deg: 30, len: 28 },
+    { deg: 60, len: 20 },
+    { deg: 90, len: 26 },
+    { deg: 120, len: 20 },
+    { deg: 150, len: 30 },
+    { deg: 180, len: 22 },
+    { deg: 210, len: 28 },
+    { deg: 240, len: 20 },
   ];
 
   return (
     <svg
-      viewBox="-165 -165 330 330"
+      viewBox="-200 -200 400 400"
       aria-hidden="true"
-      className={`pointer-events-none absolute -inset-11 h-[calc(100%+5.5rem)] w-[calc(100%+5.5rem)] transition-all duration-300 ${
-        isActive ? "scale-90 opacity-0" : "opacity-75 group-hover:scale-105 group-hover:opacity-100"
+      className={`pointer-events-none absolute -inset-12 h-[calc(100%+6rem)] w-[calc(100%+6rem)] transition-all duration-300 ${
+        isActive
+          ? "scale-95 opacity-0"
+          : "opacity-80 group-hover:scale-105 group-hover:opacity-100"
       }`}
     >
       {rays.map((ray, idx) => {
         const rad = (ray.deg * Math.PI) / 180;
-        const r1 = 112;
+        const r1 = 144;
         const r2 = r1 + ray.len;
-        const x1 = Math.cos(rad) * r1;
-        const y1 = Math.sin(rad) * r1;
-        const x2 = Math.cos(rad) * r2;
-        const y2 = Math.sin(rad) * r2;
+        const x1 = Number((Math.cos(rad) * r1).toFixed(2));
+        const y1 = Number((Math.sin(rad) * r1).toFixed(2));
+        const x2 = Number((Math.cos(rad) * r2).toFixed(2));
+        const y2 = Number((Math.sin(rad) * r2).toFixed(2));
         return (
           <line
             key={idx}
@@ -141,7 +128,7 @@ function DecorativeOrbRays({ isActive }: { isActive: boolean }) {
             stroke={idx % 2 === 0 ? "#34D399" : "#94A3B8"}
             strokeWidth={idx % 2 === 0 ? "2" : "1.5"}
             strokeLinecap="round"
-            opacity={idx % 2 === 0 ? 0.55 : 0.35}
+            opacity={idx % 2 === 0 ? 0.6 : 0.35}
           />
         );
       })}
@@ -149,23 +136,30 @@ function DecorativeOrbRays({ isActive }: { isActive: boolean }) {
   );
 }
 
-export function SunburstHub({
-  subjects,
+/* ============================================================================
+   1. KSIĘŻYC „TERMINY” W PRAWYM GÓRNYM ROGU
+   ============================================================================ */
+
+interface ExamsMoonWidgetProps {
+  exams: Exam[];
+  isLoaded: boolean;
+  onAddExamClick: () => void;
+  onDeleteExam: (examId: string) => void;
+}
+
+export function ExamsMoonWidget({
   exams,
   isLoaded,
-  onAddSubjectClick,
-  onEditSubject,
-  onDeleteSubject,
   onAddExamClick,
   onDeleteExam,
-}: SunburstHubProps) {
-  const [activeOrb, setActiveOrb] = useState<ActiveOrb>(null);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+}: ExamsMoonWidgetProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number>(0);
   const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    setNowMs(Date.now());
     const interval = window.setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
@@ -174,49 +168,37 @@ export function SunburstHub({
 
   useEffect(() => {
     return () => {
-      if (closeTimerRef.current) {
-        window.clearTimeout(closeTimerRef.current);
-      }
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
   }, []);
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && activeOrb && !openMenuId) {
-        setActiveOrb(null);
-      }
+      if (event.key === "Escape") setIsOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeOrb, openMenuId]);
+  }, [isOpen]);
 
-  const cancelCloseTimer = () => {
+  const cancelClose = () => {
     if (closeTimerRef.current) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
   };
 
-  const handleOrbHoverEnter = (orb: "subjects" | "exams") => {
-    cancelCloseTimer();
-    if (activeOrb !== orb) {
-      setOpenMenuId(null);
-    }
-    setActiveOrb(orb);
+  const handleMouseEnter = () => {
+    cancelClose();
+    setIsOpen(true);
   };
 
-  const handleOrbHoverLeave = (orb: "subjects" | "exams") => {
-    if (openMenuId) return;
-    cancelCloseTimer();
+  const handleMouseLeave = () => {
+    cancelClose();
     closeTimerRef.current = window.setTimeout(() => {
-      setActiveOrb((current) => (current === orb ? null : current));
+      setIsOpen(false);
     }, 240);
   };
-
-  const totalNotes = subjects.reduce(
-    (sum, subject) => sum + subject.notes.length,
-    0
-  );
 
   const orderedExams = useMemo(() => {
     const upcoming = exams.filter(
@@ -237,83 +219,339 @@ export function SunburstHub({
     return orderedExams[0];
   }, [orderedExams, selectedExamId]);
 
-  const activeExamParts = activeExam
+  const activeParts = activeExam
     ? getCountdownParts(activeExam.examDate, nowMs)
     : null;
 
-  const MAX_RADIAL_NODES = 8;
+  return (
+    <div
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className="relative z-40 flex flex-col items-end"
+    >
+      {/* Mniejszy księżycowy krąg TERMINY */}
+      <motion.button
+        type="button"
+        whileHover={{ scale: 1.04 }}
+        whileTap={{ scale: 0.96 }}
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-label="Terminy testów"
+        className={`group relative flex h-32 w-32 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#111b17]/95 via-[#0a0f0d]/95 to-[#060908]/95 p-3 text-center backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 sm:h-36 sm:w-36 ${
+          isOpen
+            ? "border-emerald-300/65 shadow-[0_0_50px_-8px_rgba(52,211,153,0.7),inset_0_1px_1px_rgba(255,255,255,0.12)]"
+            : "border-slate-300/25 shadow-[0_0_40px_-14px_rgba(52,211,153,0.45),inset_0_1px_1px_rgba(255,255,255,0.08)] hover:border-emerald-300/55"
+        }`}
+      >
+        <PixelMoon />
 
-  const subjectRadialItems = subjects.slice(0, MAX_RADIAL_NODES - 1);
-  const subjectRayCount = subjectRadialItems.length + 1;
-  const subjectAngles = getRayAngles(subjectRayCount, "left");
+        <span className="mt-1 font-pixel text-xs font-bold tracking-[0.14em] text-emerald-300 sm:text-sm">
+          TERMINY
+        </span>
 
-  const examRadialItems = orderedExams.slice(0, MAX_RADIAL_NODES - 1);
-  const examRayCount = examRadialItems.length + 1;
-  const examAngles = getRayAngles(examRayCount, "right");
+        <span className="mt-0.5 max-w-[106px] truncate text-[10px] font-medium text-zinc-400 sm:max-w-[120px]">
+          {!isLoaded || nowMs === 0
+            ? "..."
+            : activeExam && activeParts
+              ? formatCompactRemaining(activeParts)
+              : "Dodaj +"}
+        </span>
+      </motion.button>
 
-  const getRadii = (count: number) => {
-    if (count <= 3) return { rx: 265, ry: 205 };
-    if (count <= 5) return { rx: 270, ry: 210 };
-    return { rx: 280, ry: 220 };
+      {/* Rozwijane księżycowe promienie w dół-lewo */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -12, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            onMouseEnter={cancelClose}
+            className="absolute right-0 top-[calc(100%+12px)] z-50 w-[min(92vw,340px)]"
+          >
+            {/* Świecący promień łączący księżyc z kartą */}
+            <div className="pointer-events-none absolute -top-3 right-14 h-3 w-[2px] bg-gradient-to-b from-emerald-300/90 to-emerald-400/30 sm:right-16" />
+
+            <div className="overflow-hidden rounded-2xl border border-emerald-400/35 bg-[#0d110f]/95 shadow-[0_20px_60px_-12px_rgba(0,0,0,0.95),0_0_32px_-12px_rgba(16,185,129,0.45)] backdrop-blur-md">
+              <div className="h-[2px] w-full bg-gradient-to-r from-slate-300/50 via-emerald-400 to-emerald-700" />
+
+              <div className="p-4">
+                {/* Nagłówek panelu z kapsułą czasu i małym + */}
+                <div className="mb-3.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <PixelTimeCapsule size="sm" />
+                    <div>
+                      <h2 className="font-pixel text-sm font-bold tracking-wider text-emerald-300">
+                        LICZNIK TESTÓW
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Kapsuła czasu egzaminów
+                      </p>
+                    </div>
+                  </div>
+
+                  <motion.button
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.94 }}
+                    type="button"
+                    onClick={onAddExamClick}
+                    title="Dodaj datę testu"
+                    aria-label="Dodaj datę testu"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-300 shadow-[0_0_16px_-6px_rgba(16,185,129,0.75)] transition-colors hover:border-emerald-300/70 hover:bg-emerald-500/25 hover:text-emerald-100"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.5} />
+                  </motion.button>
+                </div>
+
+                {!activeExam || !activeParts ? (
+                  <div className="rounded-xl border border-dashed border-white/12 bg-black/40 px-4 py-5 text-center">
+                    <p className="text-xs font-medium text-zinc-200">
+                      Brak zaplanowanych testów
+                    </p>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      Kliknij <span className="text-emerald-300">+</span>, aby
+                      dodać np. kolokwium prawo.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {/* Aktywne odliczanie */}
+                    <div className="rounded-xl border border-emerald-400/25 bg-gradient-to-b from-emerald-950/35 to-black/60 p-3.5">
+                      <div className="mb-2.5 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-zinc-50">
+                            {activeExam.title}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-zinc-400">
+                            <Calendar className="h-3 w-3 text-emerald-400/80" />
+                            {formatExamDatePolish(activeExam.examDate)}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onDeleteExam(activeExam.id)}
+                          aria-label={`Usuń termin ${activeExam.title}`}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-red-500/15 hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      {activeParts.isPast ? (
+                        <div className="rounded-lg border border-white/10 bg-black/50 py-2 text-center font-pixel text-xs text-zinc-400">
+                          TERMIN MINĄŁ
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-4 gap-1.5 text-center">
+                          <div className="rounded-lg border border-emerald-400/25 bg-black/65 py-2">
+                            <span className="block font-display text-xl font-bold leading-none tabular-nums text-emerald-300">
+                              {activeParts.days}
+                            </span>
+                            <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                              dni
+                            </span>
+                          </div>
+                          <div className="rounded-lg border border-white/10 bg-black/65 py-2">
+                            <span className="block font-display text-xl font-bold leading-none tabular-nums text-zinc-50">
+                              {String(activeParts.hours).padStart(2, "0")}
+                            </span>
+                            <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                              godz
+                            </span>
+                          </div>
+                          <div className="rounded-lg border border-white/10 bg-black/65 py-2">
+                            <span className="block font-display text-xl font-bold leading-none tabular-nums text-zinc-50">
+                              {String(activeParts.minutes).padStart(2, "0")}
+                            </span>
+                            <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                              min
+                            </span>
+                          </div>
+                          <div className="rounded-lg border border-emerald-400/20 bg-black/65 py-2">
+                            <span className="block font-display text-xl font-bold leading-none tabular-nums text-emerald-400">
+                              {String(activeParts.seconds).padStart(2, "0")}
+                            </span>
+                            <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                              sek
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Lista wszystkich terminów */}
+                    {orderedExams.length > 1 && (
+                      <div className="max-h-44 space-y-1.5 overflow-y-auto border-t border-white/[0.06] pt-2.5">
+                        {orderedExams.map((exam) => {
+                          const parts = getCountdownParts(exam.examDate, nowMs);
+                          const isSelected = exam.id === activeExam.id;
+                          return (
+                            <div
+                              key={exam.id}
+                              className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+                                isSelected
+                                  ? "border-emerald-400/35 bg-emerald-500/10"
+                                  : "border-white/[0.06] bg-black/35 hover:border-white/15"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setSelectedExamId(exam.id)}
+                                className="min-w-0 flex-1 text-left"
+                              >
+                                <p className="truncate text-xs font-medium text-zinc-200">
+                                  {exam.title}
+                                </p>
+                                <p className="text-[11px] text-zinc-500">
+                                  {formatExamDatePolish(exam.examDate)}
+                                </p>
+                              </button>
+
+                              <span
+                                className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                                  parts.isPast
+                                    ? "bg-white/[0.05] text-zinc-500"
+                                    : "bg-emerald-500/15 text-emerald-300"
+                                }`}
+                              >
+                                {formatCompactRemaining(parts)}
+                              </span>
+
+                              <button
+                                type="button"
+                                onClick={() => onDeleteExam(exam.id)}
+                                aria-label={`Usuń termin ${exam.title}`}
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-600 transition-colors hover:bg-red-500/15 hover:text-red-400"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ============================================================================
+   2. DUŻE CENTRALNE SŁOŃCE „PRZEDMIOTY” Z PROMYKAMI 360°
+   ============================================================================ */
+
+interface SubjectsSunHubProps {
+  subjects: Subject[];
+  isLoaded: boolean;
+  onAddSubjectClick: () => void;
+  onEditSubject: (subject: Subject) => void;
+  onDeleteSubject: (subject: Subject) => void;
+}
+
+export function SubjectsSunHub({
+  subjects,
+  isLoaded,
+  onAddSubjectClick,
+  onEditSubject,
+  onDeleteSubject,
+}: SubjectsSunHubProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !openMenuId) {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, openMenuId]);
+
+  const cancelClose = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
   };
 
-  const subjectRadii = getRadii(subjectRayCount);
-  const examRadii = getRadii(examRayCount);
+  const handleMouseEnter = () => {
+    cancelClose();
+    setIsOpen(true);
+  };
 
-  const isSubjectsOpen = activeOrb === "subjects";
-  const isExamsOpen = activeOrb === "exams";
+  const handleMouseLeave = () => {
+    if (openMenuId) return;
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsOpen(false);
+    }, 250);
+  };
+
+  const totalNotes = subjects.reduce(
+    (sum, subject) => sum + subject.notes.length,
+    0
+  );
+
+  const MAX_RADIAL_NODES = 8;
+  const radialSubjects = subjects.slice(0, MAX_RADIAL_NODES - 1);
+  const extraSubjects = subjects.slice(MAX_RADIAL_NODES - 1);
+  const rayCount = radialSubjects.length + 1;
+  const rayAngles = getSunRayAngles(rayCount);
+
+  const getRadii = (count: number) => {
+    if (count <= 2) return { rx: 300, ry: 0 };
+    if (count <= 4) return { rx: 305, ry: 225 };
+    if (count <= 6) return { rx: 325, ry: 235 };
+    return { rx: 345, ry: 245 };
+  };
+
+  const radii = getRadii(rayCount);
 
   return (
-    <section className="flex flex-1 flex-col items-center justify-center py-6 sm:py-10">
-      {/* ================= DESKTOP: DWA ODDALONE KRĘGI Z PROMYKAMI NA HOVER ================= */}
-      <div className="hidden w-full items-center justify-center md:flex md:min-h-[540px] md:gap-40 lg:gap-60 xl:gap-72">
-        {/* ---------- LEWY KRĄG: PRZEDMIOTY ---------- */}
-        <motion.div
-          animate={{
-            x: isExamsOpen ? -38 : 0,
-            opacity: isExamsOpen ? 0.35 : 1,
-            scale: isExamsOpen ? 0.92 : 1,
-          }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          onMouseEnter={() => handleOrbHoverEnter("subjects")}
-          onMouseLeave={() => handleOrbHoverLeave("subjects")}
-          className={`relative flex items-center justify-center ${
-            isSubjectsOpen ? "z-30" : "z-10"
-          }`}
+    <section className="flex flex-1 flex-col items-center justify-center py-4 sm:py-6">
+      {/* ================= DESKTOP: DUŻE CENTRALNE SŁOŃCE + PROMYKI 360° ================= */}
+      <div className="relative hidden min-h-[540px] w-full items-center justify-center md:flex">
+        <div
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          className="relative flex items-center justify-center"
         >
-          {/* Niewidzialna strefa mostka hovera, żeby promyki nie znikały przy przejściu kursora */}
-          {isSubjectsOpen && (
+          {/* Niewidzialny mostek hovera obejmujący promyki */}
+          {isOpen && (
             <div
               aria-hidden="true"
-              className="absolute -inset-[155px] z-0 rounded-full"
+              className="absolute -inset-[175px] z-0 rounded-full"
             />
           )}
 
-          {/* Świecące linie promyków wychodzące z kręgu PRZEDMIOTY */}
+          {/* Świecące linie promyków 360° */}
           <AnimatePresence>
-            {isSubjectsOpen && (
+            {isOpen && (
               <svg
-                viewBox="-320 -260 640 520"
+                viewBox="-450 -300 900 600"
                 aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-[520px] w-[640px] -translate-x-1/2 -translate-y-1/2 overflow-visible"
+                className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-[600px] w-[900px] -translate-x-1/2 -translate-y-1/2 overflow-visible drop-shadow-[0_0_8px_rgba(52,211,153,0.65)]"
               >
-                <defs>
-                  <linearGradient
-                    id="subjectsRayGrad"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="0%"
-                  >
-                    <stop offset="0%" stopColor="#34D399" stopOpacity="0.85" />
-                    <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.3" />
-                  </linearGradient>
-                </defs>
-                {subjectAngles.map((angle, idx) => {
-                  const x1 = Math.cos(angle) * 108;
-                  const y1 = Math.sin(angle) * 108;
-                  const x2 = Math.cos(angle) * subjectRadii.rx;
-                  const y2 = Math.sin(angle) * subjectRadii.ry;
+                {rayAngles.map((angle, idx) => {
+                  const x1 = Number((Math.cos(angle) * 142).toFixed(2));
+                  const y1 = Number((Math.sin(angle) * 142).toFixed(2));
+                  const x2 = Number((Math.cos(angle) * radii.rx).toFixed(2));
+                  const y2 = Number((Math.sin(angle) * radii.ry).toFixed(2));
                   return (
                     <g key={idx}>
                       <motion.line
@@ -321,14 +559,14 @@ export function SunburstHub({
                         y1={y1}
                         x2={x2}
                         y2={y2}
-                        stroke="url(#subjectsRayGrad)"
+                        stroke="#34D399"
                         strokeWidth="2"
                         strokeLinecap="round"
                         initial={{ pathLength: 0, opacity: 0 }}
-                        animate={{ pathLength: 1, opacity: 0.85 }}
+                        animate={{ pathLength: 1, opacity: 0.78 }}
                         exit={{ pathLength: 0, opacity: 0 }}
                         transition={{
-                          duration: 0.34,
+                          duration: 0.36,
                           delay: idx * 0.045,
                           ease: [0.22, 1, 0.36, 1],
                         }}
@@ -336,10 +574,10 @@ export function SunburstHub({
                       <motion.circle
                         cx={x1}
                         cy={y1}
-                        r="3.5"
+                        r="4"
                         fill="#4ADE80"
                         initial={{ scale: 0, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 0.9 }}
+                        animate={{ scale: 1, opacity: 0.95 }}
                         exit={{ scale: 0, opacity: 0 }}
                         transition={{ duration: 0.2, delay: idx * 0.045 }}
                       />
@@ -350,37 +588,35 @@ export function SunburstHub({
             )}
           </AnimatePresence>
 
-          {/* GŁÓWNY KRĄG PRZEDMIOTY */}
+          {/* WIELKIE CENTRALNE KOŁO PRZEDMIOTY */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.03 }}
-            onClick={() =>
-              setActiveOrb((prev) => (prev === "subjects" ? null : "subjects"))
-            }
-            className={`group relative z-20 flex h-56 w-56 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#0f1813]/95 via-[#0a0f0c]/95 to-[#070a08]/95 p-6 text-center backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
-              isSubjectsOpen
-                ? "border-emerald-300/65 shadow-[0_0_75px_-10px_rgba(16,185,129,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)]"
-                : "border-emerald-400/35 shadow-[0_0_55px_-16px_rgba(16,185,129,0.55),inset_0_1px_1px_rgba(255,255,255,0.08)] hover:border-emerald-300/60"
+            onClick={() => setIsOpen((prev) => !prev)}
+            className={`group relative z-20 flex h-72 w-72 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#112018]/95 via-[#0a100d]/95 to-[#060907]/95 p-7 text-center backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
+              isOpen
+                ? "border-emerald-300/70 shadow-[0_0_95px_-12px_rgba(16,185,129,0.8),inset_0_1px_1px_rgba(255,255,255,0.14)]"
+                : "border-emerald-400/40 shadow-[0_0_70px_-16px_rgba(16,185,129,0.6),inset_0_1px_1px_rgba(255,255,255,0.09)] hover:border-emerald-300/65"
             }`}
           >
-            <DecorativeOrbRays isActive={isSubjectsOpen} />
+            <DecorativeSunRays isActive={isOpen} />
 
-            <div className="mb-2">
-              <PixelBook size="sm" />
+            <div className="mb-3">
+              <PixelBook size="md" />
             </div>
 
-            <span className="font-pixel text-lg font-bold tracking-[0.14em] text-emerald-300 drop-shadow-[0_0_10px_rgba(16,185,129,0.45)]">
+            <span className="font-pixel text-2xl font-bold tracking-[0.15em] text-emerald-300 drop-shadow-[0_0_14px_rgba(16,185,129,0.55)]">
               PRZEDMIOTY
             </span>
 
-            <span className="mt-1.5 text-xs font-medium text-zinc-400">
+            <span className="mt-2 text-sm font-medium text-zinc-400">
               {isLoaded
                 ? `${formatSubjectsCount(subjects.length)} · ${formatNotesCount(totalNotes)}`
                 : "Ładowanie..."}
             </span>
 
-            {!isSubjectsOpen && (
-              <span className="mt-3 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-zinc-400 transition-colors group-hover:border-emerald-400/30 group-hover:text-emerald-200">
+            {!isOpen && (
+              <span className="mt-4 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 text-xs font-medium text-zinc-400 transition-colors group-hover:border-emerald-400/35 group-hover:text-emerald-200">
                 Najedź, aby rozwinąć
               </span>
             )}
@@ -388,12 +624,12 @@ export function SunburstHub({
 
           {/* WYSUWANE PROMYKI PRZEDMIOTÓW */}
           <AnimatePresence>
-            {isSubjectsOpen && (
+            {isOpen && (
               <>
-                {subjectRadialItems.map((subject, idx) => {
-                  const angle = subjectAngles[idx];
-                  const x = Math.cos(angle) * subjectRadii.rx;
-                  const y = Math.sin(angle) * subjectRadii.ry;
+                {radialSubjects.map((subject, idx) => {
+                  const angle = rayAngles[idx];
+                  const x = Math.cos(angle) * radii.rx;
+                  const y = Math.sin(angle) * radii.ry;
                   const isMenuOpen = openMenuId === subject.id;
 
                   return (
@@ -404,35 +640,35 @@ export function SunburstHub({
                       exit={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
                       transition={{
                         type: "spring",
-                        stiffness: 270,
-                        damping: 23,
+                        stiffness: 265,
+                        damping: 22,
                         delay: idx * 0.045,
                       }}
-                      onMouseEnter={cancelCloseTimer}
-                      className={`absolute left-1/2 top-1/2 -ml-[92px] -mt-[42px] w-[184px] ${
+                      onMouseEnter={cancelClose}
+                      className={`absolute left-1/2 top-1/2 -ml-[100px] -mt-[44px] w-[200px] ${
                         isMenuOpen ? "z-50" : "z-30"
                       }`}
                     >
-                      <div className="group relative rounded-2xl border border-emerald-400/30 bg-[#0d110f]/95 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.92)] backdrop-blur-md transition-all hover:border-emerald-400/65 hover:shadow-[0_0_26px_-8px_rgba(16,185,129,0.55)]">
+                      <div className="group relative rounded-2xl border border-emerald-400/30 bg-[#0d110f]/95 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.92)] backdrop-blur-md transition-all hover:border-emerald-400/70 hover:shadow-[0_0_28px_-8px_rgba(16,185,129,0.6)]">
                         <div className="overflow-hidden rounded-t-2xl">
                           <div className="h-[2px] w-full bg-gradient-to-r from-emerald-700 via-emerald-400 to-slate-300/50" />
                         </div>
 
-                        <div className="absolute right-2 top-2 z-20">
+                        <div className="absolute right-2.5 top-2.5 z-20">
                           <ActionMenu
                             ariaLabel={`Opcje przedmiotu ${subject.name}`}
                             onEdit={() => onEditSubject(subject)}
                             onDelete={() => onDeleteSubject(subject)}
                             onOpenChange={(open) => {
                               setOpenMenuId(open ? subject.id : null);
-                              if (open) cancelCloseTimer();
+                              if (open) cancelClose();
                             }}
                           />
                         </div>
 
                         <Link
                           href={`/subject/${subject.id}`}
-                          className="block rounded-b-2xl p-3.5 pr-10"
+                          className="block rounded-b-2xl p-4 pr-10"
                         >
                           <h3 className="line-clamp-1 text-sm font-semibold text-zinc-100 group-hover:text-emerald-200">
                             {subject.name}
@@ -452,10 +688,10 @@ export function SunburstHub({
 
                 {/* PROMYK: + NOWY PRZEDMIOT */}
                 {(() => {
-                  const addIdx = subjectRadialItems.length;
-                  const angle = subjectAngles[addIdx];
-                  const x = Math.cos(angle) * subjectRadii.rx;
-                  const y = Math.sin(angle) * subjectRadii.ry;
+                  const addIdx = radialSubjects.length;
+                  const angle = rayAngles[addIdx];
+                  const x = Math.cos(angle) * radii.rx;
+                  const y = Math.sin(angle) * radii.ry;
 
                   return (
                     <motion.div
@@ -465,19 +701,19 @@ export function SunburstHub({
                       exit={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
                       transition={{
                         type: "spring",
-                        stiffness: 270,
-                        damping: 23,
+                        stiffness: 265,
+                        damping: 22,
                         delay: addIdx * 0.045,
                       }}
-                      onMouseEnter={cancelCloseTimer}
-                      className="absolute left-1/2 top-1/2 z-30 -ml-[88px] -mt-[24px] w-[176px]"
+                      onMouseEnter={cancelClose}
+                      className="absolute left-1/2 top-1/2 z-30 -ml-[94px] -mt-[26px] w-[188px]"
                     >
                       <motion.button
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.96 }}
                         type="button"
                         onClick={onAddSubjectClick}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_0_26px_-6px_rgba(16,185,129,0.85)] transition-all hover:border-emerald-200/80"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-[0_0_28px_-6px_rgba(16,185,129,0.85)] transition-all hover:border-emerald-200/80"
                       >
                         <Plus className="h-4 w-4 text-emerald-100" />
                         Nowy przedmiot
@@ -488,506 +724,104 @@ export function SunburstHub({
               </>
             )}
           </AnimatePresence>
-        </motion.div>
-
-        {/* ---------- PRAWY KRĄG: TERMINY ---------- */}
-        <motion.div
-          animate={{
-            x: isSubjectsOpen ? 38 : 0,
-            opacity: isSubjectsOpen ? 0.35 : 1,
-            scale: isSubjectsOpen ? 0.92 : 1,
-          }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          onMouseEnter={() => handleOrbHoverEnter("exams")}
-          onMouseLeave={() => handleOrbHoverLeave("exams")}
-          className={`relative flex items-center justify-center ${
-            isExamsOpen ? "z-30" : "z-10"
-          }`}
-        >
-          {/* Niewidzialna strefa mostka hovera */}
-          {isExamsOpen && (
-            <div
-              aria-hidden="true"
-              className="absolute -inset-[155px] z-0 rounded-full"
-            />
-          )}
-
-          {/* Świecące linie promyków wychodzące z kręgu TERMINY */}
-          <AnimatePresence>
-            {isExamsOpen && (
-              <svg
-                viewBox="-320 -260 640 520"
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-[520px] w-[640px] -translate-x-1/2 -translate-y-1/2 overflow-visible"
-              >
-                <defs>
-                  <linearGradient
-                    id="examsRayGrad"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="0%"
-                  >
-                    <stop offset="0%" stopColor="#34D399" stopOpacity="0.85" />
-                    <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.3" />
-                  </linearGradient>
-                </defs>
-                {examAngles.map((angle, idx) => {
-                  const x1 = Math.cos(angle) * 112;
-                  const y1 = Math.sin(angle) * 112;
-                  const x2 = Math.cos(angle) * examRadii.rx;
-                  const y2 = Math.sin(angle) * examRadii.ry;
-                  return (
-                    <g key={idx}>
-                      <motion.line
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke="url(#examsRayGrad)"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        initial={{ pathLength: 0, opacity: 0 }}
-                        animate={{ pathLength: 1, opacity: 0.85 }}
-                        exit={{ pathLength: 0, opacity: 0 }}
-                        transition={{
-                          duration: 0.34,
-                          delay: idx * 0.045,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                      />
-                      <motion.circle
-                        cx={x1}
-                        cy={y1}
-                        r="3.5"
-                        fill="#4ADE80"
-                        initial={{ scale: 0, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 0.9 }}
-                        exit={{ scale: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, delay: idx * 0.045 }}
-                      />
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
-          </AnimatePresence>
-
-          {/* GŁÓWNY KRĄG TERMINY */}
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.03 }}
-            onClick={() =>
-              setActiveOrb((prev) => (prev === "exams" ? null : "exams"))
-            }
-            className={`group relative z-20 flex h-56 w-56 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#0f1813]/95 via-[#0a0f0c]/95 to-[#070a08]/95 p-5 text-center backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
-              isExamsOpen
-                ? "border-emerald-300/65 shadow-[0_0_75px_-10px_rgba(16,185,129,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)]"
-                : "border-emerald-400/35 shadow-[0_0_55px_-16px_rgba(16,185,129,0.55),inset_0_1px_1px_rgba(255,255,255,0.08)] hover:border-emerald-300/60"
-            }`}
-          >
-            <DecorativeOrbRays isActive={isExamsOpen} />
-
-            <div className="mb-1.5">
-              <PixelTimeCapsule size="sm" />
-            </div>
-
-            {isExamsOpen && activeExam && activeExamParts ? (
-              <>
-                <p className="max-w-[165px] truncate text-xs font-semibold text-zinc-100">
-                  {activeExam.title}
-                </p>
-                <p className="text-[11px] text-emerald-400/85">
-                  {formatExamDatePolish(activeExam.examDate)}
-                </p>
-
-                {activeExamParts.isPast ? (
-                  <span className="mt-2 font-pixel text-xs text-zinc-400">
-                    TERMIN MINĄŁ
-                  </span>
-                ) : (
-                  <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
-                    <div>
-                      <span className="block font-display text-base font-bold leading-none tabular-nums text-emerald-300">
-                        {activeExamParts.days}
-                      </span>
-                      <span className="text-[9px] uppercase text-zinc-400">
-                        dni
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block font-display text-base font-bold leading-none tabular-nums text-zinc-100">
-                        {String(activeExamParts.hours).padStart(2, "0")}
-                      </span>
-                      <span className="text-[9px] uppercase text-zinc-400">
-                        godz
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block font-display text-base font-bold leading-none tabular-nums text-zinc-100">
-                        {String(activeExamParts.minutes).padStart(2, "0")}
-                      </span>
-                      <span className="text-[9px] uppercase text-zinc-400">
-                        min
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block font-display text-base font-bold leading-none tabular-nums text-emerald-400">
-                        {String(activeExamParts.seconds).padStart(2, "0")}
-                      </span>
-                      <span className="text-[9px] uppercase text-zinc-400">
-                        sek
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <span className="font-pixel text-lg font-bold tracking-[0.14em] text-emerald-300 drop-shadow-[0_0_10px_rgba(16,185,129,0.45)]">
-                  TERMINY
-                </span>
-
-                <span className="mt-1.5 max-w-[165px] truncate text-xs font-medium text-zinc-300">
-                  {!isLoaded
-                    ? "Ładowanie..."
-                    : activeExam && activeExamParts
-                      ? `${activeExam.title} · ${formatCompactRemaining(activeExamParts)}`
-                      : "Brak zaplanowanych testów"}
-                </span>
-
-                {!isExamsOpen && (
-                  <span className="mt-3 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-zinc-400 transition-colors group-hover:border-emerald-400/30 group-hover:text-emerald-200">
-                    Najedź, aby rozwinąć
-                  </span>
-                )}
-              </>
-            )}
-          </motion.button>
-
-          {/* WYSUWANE PROMYKI TERMINÓW */}
-          <AnimatePresence>
-            {isExamsOpen && (
-              <>
-                {examRadialItems.map((exam, idx) => {
-                  const angle = examAngles[idx];
-                  const x = Math.cos(angle) * examRadii.rx;
-                  const y = Math.sin(angle) * examRadii.ry;
-                  const parts = getCountdownParts(exam.examDate, nowMs);
-                  const isSelected = activeExam?.id === exam.id;
-
-                  return (
-                    <motion.div
-                      key={exam.id}
-                      initial={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
-                      animate={{ x, y, scale: 1, opacity: 1 }}
-                      exit={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 270,
-                        damping: 23,
-                        delay: idx * 0.045,
-                      }}
-                      onMouseEnter={cancelCloseTimer}
-                      className="absolute left-1/2 top-1/2 z-30 -ml-[98px] -mt-[44px] w-[196px]"
-                    >
-                      <div
-                        className={`group relative rounded-2xl border bg-[#0d110f]/95 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.92)] backdrop-blur-md transition-all ${
-                          isSelected
-                            ? "border-emerald-400/65 shadow-[0_0_26px_-8px_rgba(16,185,129,0.65)]"
-                            : "border-emerald-400/25 hover:border-emerald-400/55"
-                        }`}
-                      >
-                        <div className="overflow-hidden rounded-t-2xl">
-                          <div className="h-[2px] w-full bg-gradient-to-r from-emerald-700 via-emerald-400 to-slate-300/50" />
-                        </div>
-
-                        <div className="flex items-start justify-between gap-2 p-3">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedExamId(exam.id)}
-                            className="min-w-0 flex-1 text-left"
-                          >
-                            <h3 className="truncate text-sm font-semibold text-zinc-100">
-                              {exam.title}
-                            </h3>
-                            <p className="mt-1 inline-flex items-center gap-1 text-xs text-zinc-400">
-                              <Calendar className="h-3 w-3 text-emerald-400/80" />
-                              {formatExamDatePolish(exam.examDate)}
-                            </p>
-                            <span
-                              className={`mt-1.5 inline-block rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                                parts.isPast
-                                  ? "bg-white/[0.06] text-zinc-500"
-                                  : "bg-emerald-500/15 text-emerald-300"
-                              }`}
-                            >
-                              {formatCompactRemaining(parts)}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => onDeleteExam(exam.id)}
-                            aria-label={`Usuń termin ${exam.title}`}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-red-500/15 hover:text-red-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-
-                {/* PROMYK: + DODAJ TERMIN */}
-                {(() => {
-                  const addIdx = examRadialItems.length;
-                  const angle = examAngles[addIdx];
-                  const x = Math.cos(angle) * examRadii.rx;
-                  const y = Math.sin(angle) * examRadii.ry;
-
-                  return (
-                    <motion.div
-                      key="add-exam-ray"
-                      initial={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
-                      animate={{ x, y, scale: 1, opacity: 1 }}
-                      exit={{ x: 0, y: 0, scale: 0.35, opacity: 0 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 270,
-                        damping: 23,
-                        delay: addIdx * 0.045,
-                      }}
-                      onMouseEnter={cancelCloseTimer}
-                      className="absolute left-1/2 top-1/2 z-30 -ml-[84px] -mt-[24px] w-[168px]"
-                    >
-                      <motion.button
-                        whileHover={{ scale: 1.04 }}
-                        whileTap={{ scale: 0.96 }}
-                        type="button"
-                        onClick={onAddExamClick}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_0_26px_-6px_rgba(16,185,129,0.85)] transition-all hover:border-emerald-200/80"
-                      >
-                        <Plus className="h-4 w-4 text-emerald-100" />
-                        Dodaj termin
-                      </motion.button>
-                    </motion.div>
-                  );
-                })()}
-              </>
-            )}
-          </AnimatePresence>
-        </motion.div>
+        </div>
       </div>
 
-      {/* ================= TELEFON (< md): DOTYKOWE KRĘGI ROZWIJANE W DÓŁ ================= */}
-      <div className="flex w-full flex-col items-center gap-10 py-4 md:hidden">
-        {/* PRZEDMIOTY MOBILE */}
-        <div className="flex w-full flex-col items-center">
-          <button
-            type="button"
-            onClick={() =>
-              setActiveOrb((prev) => (prev === "subjects" ? null : "subjects"))
-            }
-            className={`group relative flex h-48 w-48 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#0f1813]/95 via-[#0a0f0c]/95 to-[#070a08]/95 p-5 text-center shadow-[0_0_50px_-14px_rgba(16,185,129,0.6)] backdrop-blur-md ${
-              isSubjectsOpen ? "border-emerald-300/65" : "border-emerald-400/35"
-            }`}
-          >
-            <DecorativeOrbRays isActive={isSubjectsOpen} />
-            <div className="mb-1.5">
-              <PixelBook size="sm" />
-            </div>
-            <span className="font-pixel text-base font-bold tracking-[0.14em] text-emerald-300">
-              PRZEDMIOTY
-            </span>
-            <span className="mt-1 text-xs text-zinc-400">
-              {formatSubjectsCount(subjects.length)} ·{" "}
-              {formatNotesCount(totalNotes)}
-            </span>
-          </button>
+      {/* Dodatkowe przedmioty jeśli jest ich > 7 */}
+      {isOpen && extraSubjects.length > 0 && (
+        <div className="mt-4 hidden w-full max-w-3xl grid-cols-3 gap-3 md:grid">
+          {extraSubjects.map((subject) => (
+            <Link
+              key={subject.id}
+              href={`/subject/${subject.id}`}
+              className="rounded-xl border border-emerald-400/20 bg-[#0d110f]/90 p-3.5 transition-colors hover:border-emerald-400/50"
+            >
+              <p className="truncate text-sm font-semibold text-zinc-100">
+                {subject.name}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                {formatNotesCount(subject.notes.length)}
+              </p>
+            </Link>
+          ))}
+        </div>
+      )}
 
-          <AnimatePresence>
-            {isSubjectsOpen && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="flex w-full flex-col items-center overflow-hidden"
-              >
-                <div className="h-5 w-[2px] bg-gradient-to-b from-emerald-400/80 to-emerald-400/20" />
-                <div className="w-full space-y-2.5">
-                  {subjects.map((subject) => (
-                    <div
-                      key={subject.id}
-                      className={`relative rounded-2xl border border-emerald-400/25 bg-[#0d110f]/95 ${
-                        openMenuId === subject.id ? "z-30" : "z-0"
-                      }`}
+      {/* ================= TELEFON (< md): CENTRALNE KOŁO ROZWIJANE W DÓŁ ================= */}
+      <div className="flex w-full flex-col items-center py-6 md:hidden">
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          className={`group relative flex h-56 w-56 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#112018]/95 via-[#0a100d]/95 to-[#060907]/95 p-6 text-center shadow-[0_0_65px_-14px_rgba(16,185,129,0.65)] backdrop-blur-md ${
+            isOpen ? "border-emerald-300/65" : "border-emerald-400/40"
+          }`}
+        >
+          <DecorativeSunRays isActive={isOpen} />
+          <div className="mb-2">
+            <PixelBook size="md" />
+          </div>
+          <span className="font-pixel text-xl font-bold tracking-[0.14em] text-emerald-300">
+            PRZEDMIOTY
+          </span>
+          <span className="mt-1.5 text-xs text-zinc-400">
+            {formatSubjectsCount(subjects.length)} ·{" "}
+            {formatNotesCount(totalNotes)}
+          </span>
+        </button>
+
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="flex w-full flex-col items-center overflow-hidden"
+            >
+              <div className="h-6 w-[2px] bg-gradient-to-b from-emerald-400/80 to-emerald-400/20" />
+              <div className="w-full space-y-2.5">
+                {subjects.map((subject) => (
+                  <div
+                    key={subject.id}
+                    className={`relative rounded-2xl border border-emerald-400/25 bg-[#0d110f]/95 ${
+                      openMenuId === subject.id ? "z-30" : "z-0"
+                    }`}
+                  >
+                    <div className="absolute right-3 top-3 z-20">
+                      <ActionMenu
+                        ariaLabel={`Opcje przedmiotu ${subject.name}`}
+                        onEdit={() => onEditSubject(subject)}
+                        onDelete={() => onDeleteSubject(subject)}
+                        onOpenChange={(open) =>
+                          setOpenMenuId(open ? subject.id : null)
+                        }
+                      />
+                    </div>
+                    <Link
+                      href={`/subject/${subject.id}`}
+                      className="block p-4 pr-12"
                     >
-                      <div className="absolute right-3 top-3 z-20">
-                        <ActionMenu
-                          ariaLabel={`Opcje przedmiotu ${subject.name}`}
-                          onEdit={() => onEditSubject(subject)}
-                          onDelete={() => onDeleteSubject(subject)}
-                          onOpenChange={(open) =>
-                            setOpenMenuId(open ? subject.id : null)
-                          }
-                        />
-                      </div>
-                      <Link
-                        href={`/subject/${subject.id}`}
-                        className="block p-4 pr-12"
-                      >
-                        <h3 className="font-semibold text-zinc-100">
-                          {subject.name}
-                        </h3>
-                        <p className="mt-1 text-xs text-zinc-400">
-                          {formatNotesCount(subject.notes.length)}
-                        </p>
-                      </Link>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={onAddSubjectClick}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 py-3 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]"
-                  >
-                    <Plus className="h-4 w-4 text-emerald-100" />
-                    Nowy przedmiot
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* TERMINY MOBILE */}
-        <div className="flex w-full flex-col items-center">
-          <button
-            type="button"
-            onClick={() =>
-              setActiveOrb((prev) => (prev === "exams" ? null : "exams"))
-            }
-            className={`group relative flex h-48 w-48 flex-col items-center justify-center rounded-full border bg-gradient-to-b from-[#0f1813]/95 via-[#0a0f0c]/95 to-[#070a08]/95 p-5 text-center shadow-[0_0_50px_-14px_rgba(16,185,129,0.6)] backdrop-blur-md ${
-              isExamsOpen ? "border-emerald-300/65" : "border-emerald-400/35"
-            }`}
-          >
-            <DecorativeOrbRays isActive={isExamsOpen} />
-            <div className="mb-1.5">
-              <PixelTimeCapsule size="sm" />
-            </div>
-            <span className="font-pixel text-base font-bold tracking-[0.14em] text-emerald-300">
-              TERMINY
-            </span>
-            <span className="mt-1 max-w-[155px] truncate text-xs text-zinc-300">
-              {activeExam && activeExamParts
-                ? `${activeExam.title} · ${formatCompactRemaining(activeExamParts)}`
-                : "Brak terminów"}
-            </span>
-          </button>
-
-          <AnimatePresence>
-            {isExamsOpen && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="flex w-full flex-col items-center overflow-hidden"
-              >
-                <div className="h-5 w-[2px] bg-gradient-to-b from-emerald-400/80 to-emerald-400/20" />
-                <div className="w-full space-y-2.5">
-                  {activeExam && activeExamParts && !activeExamParts.isPast && (
-                    <div className="rounded-2xl border border-emerald-400/30 bg-[#0d110f]/95 p-4">
-                      <p className="text-sm font-semibold text-zinc-100">
-                        {activeExam.title}
+                      <h3 className="font-semibold text-zinc-100">
+                        {subject.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-zinc-400">
+                        {formatNotesCount(subject.notes.length)}
                       </p>
-                      <p className="mb-3 text-xs text-zinc-400">
-                        {formatExamDatePolish(activeExam.examDate)}
-                      </p>
-                      <div className="grid grid-cols-4 gap-2 text-center">
-                        <div className="rounded-lg border border-emerald-400/25 bg-black/60 py-2">
-                          <span className="block font-display text-xl font-bold tabular-nums text-emerald-300">
-                            {activeExamParts.days}
-                          </span>
-                          <span className="text-[10px] uppercase text-zinc-400">
-                            dni
-                          </span>
-                        </div>
-                        <div className="rounded-lg border border-white/10 bg-black/60 py-2">
-                          <span className="block font-display text-xl font-bold tabular-nums text-zinc-50">
-                            {String(activeExamParts.hours).padStart(2, "0")}
-                          </span>
-                          <span className="text-[10px] uppercase text-zinc-400">
-                            godz
-                          </span>
-                        </div>
-                        <div className="rounded-lg border border-white/10 bg-black/60 py-2">
-                          <span className="block font-display text-xl font-bold tabular-nums text-zinc-50">
-                            {String(activeExamParts.minutes).padStart(2, "0")}
-                          </span>
-                          <span className="text-[10px] uppercase text-zinc-400">
-                            min
-                          </span>
-                        </div>
-                        <div className="rounded-lg border border-emerald-400/20 bg-black/60 py-2">
-                          <span className="block font-display text-xl font-bold tabular-nums text-emerald-400">
-                            {String(activeExamParts.seconds).padStart(2, "0")}
-                          </span>
-                          <span className="text-[10px] uppercase text-zinc-400">
-                            sek
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                    </Link>
+                  </div>
+                ))}
 
-                  {orderedExams.map((exam) => {
-                    const parts = getCountdownParts(exam.examDate, nowMs);
-                    return (
-                      <div
-                        key={exam.id}
-                        className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-400/25 bg-[#0d110f]/95 p-3.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedExamId(exam.id)}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <p className="truncate text-sm font-semibold text-zinc-100">
-                            {exam.title}
-                          </p>
-                          <p className="text-xs text-zinc-400">
-                            {formatExamDatePolish(exam.examDate)}
-                          </p>
-                        </button>
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-300">
-                          {formatCompactRemaining(parts)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteExam(exam.id)}
-                          aria-label={`Usuń termin ${exam.title}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={onAddExamClick}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 py-3 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]"
-                  >
-                    <Plus className="h-4 w-4 text-emerald-100" />
-                    Dodaj termin
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+                <button
+                  type="button"
+                  onClick={onAddSubjectClick}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-800 via-emerald-600 to-emerald-700 py-3 text-sm font-medium text-white shadow-[0_0_24px_-6px_rgba(16,185,129,0.75)]"
+                >
+                  <Plus className="h-4 w-4 text-emerald-100" />
+                  Nowy przedmiot
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );
