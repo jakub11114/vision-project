@@ -20,10 +20,10 @@ interface GeminiResponsePayload {
   };
 }
 
-const DEFAULT_GEMINI_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-2.5-flash",
-] as const;
+interface GeminiModelConfig {
+  id: string;
+  thinkingLevel: "MINIMAL" | "LOW";
+}
 
 interface GeminiModelInfo {
   name?: string;
@@ -33,6 +33,12 @@ interface GeminiModelInfo {
 interface GeminiModelsListPayload {
   models?: GeminiModelInfo[];
 }
+
+const DEFAULT_GEMINI_MODELS: GeminiModelConfig[] = [
+  { id: "gemini-3.5-flash-lite", thinkingLevel: "MINIMAL" },
+  { id: "gemini-3.1-flash-lite", thinkingLevel: "MINIMAL" },
+  { id: "gemini-3.8-flash", thinkingLevel: "LOW" },
+];
 
 const FLASHCARDS_SCHEMA = {
   type: "OBJECT",
@@ -208,11 +214,19 @@ async function discoverFallbackFlashModel(
           m.name &&
           m.supportedGenerationMethods?.includes("generateContent") &&
           /models\/gemini-[\d.]+-flash/i.test(m.name) &&
-          !/lite|preview|exp|audio|image|tts/i.test(m.name)
+          !/audio|image|tts|robotics|computer-use|embedding|gemini-1\.|gemini-2\.0/i.test(
+            m.name
+          )
       )
       .map((m) => m.name!.replace(/^models\//, ""))
       .filter((name) => !alreadyTried.has(name))
-      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      .sort((a, b) => {
+        // Preferuj szybkie warianty flash-lite
+        const aLite = a.includes("lite") ? 1 : 0;
+        const bLite = b.includes("lite") ? 1 : 0;
+        if (aLite !== bLite) return bLite - aLite;
+        return b.localeCompare(a, undefined, { numeric: true });
+      });
 
     return candidates[0] ?? null;
   } catch {
@@ -222,14 +236,14 @@ async function discoverFallbackFlashModel(
 
 async function requestModel(
   apiKey: string,
-  model: string,
+  model: GeminiModelConfig,
   prompt: string,
   responseSchema: object
 ): Promise<
   | { ok: true; text: string }
   | { ok: false; error: string; status: number; retryAnotherModel: boolean }
 > {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent`;
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -246,6 +260,9 @@ async function requestModel(
       ],
       generationConfig: {
         temperature: 0.4,
+        thinkingConfig: {
+          thinkingLevel: model.thinkingLevel,
+        },
         responseMimeType: "application/json",
         responseSchema,
       },
@@ -269,15 +286,19 @@ async function requestModel(
 
   const message =
     data.error?.message ?? `Błąd Gemini API (HTTP ${response.status}).`;
-  const isModelUnavailable =
+  const retryAnotherModel =
     response.status === 404 ||
-    /no longer available|not found|deprecated|not supported/i.test(message);
+    response.status === 503 ||
+    response.status === 429 ||
+    /no longer available|not found|deprecated|not supported|high demand|overloaded|unavailable/i.test(
+      message
+    );
 
   return {
     ok: false,
     error: message,
     status: response.status,
-    retryAnotherModel: isModelUnavailable,
+    retryAnotherModel,
   };
 }
 
@@ -290,8 +311,8 @@ async function callGemini(
     mode === "flashcards" ? FLASHCARDS_SCHEMA : QUIZ_SCHEMA;
 
   const customModel = process.env.GEMINI_MODEL?.trim();
-  const initialModels = customModel
-    ? [customModel, ...DEFAULT_GEMINI_MODELS]
+  const initialModels: GeminiModelConfig[] = customModel
+    ? [{ id: customModel, thinkingLevel: "LOW" }, ...DEFAULT_GEMINI_MODELS]
     : [...DEFAULT_GEMINI_MODELS];
 
   const tried = new Set<string>();
@@ -300,8 +321,8 @@ async function callGemini(
   let shouldDiscover = false;
 
   for (const model of initialModels) {
-    if (tried.has(model)) continue;
-    tried.add(model);
+    if (tried.has(model.id)) continue;
+    tried.add(model.id);
 
     const result = await requestModel(apiKey, model, prompt, responseSchema);
     if (result.ok) {
@@ -321,7 +342,7 @@ async function callGemini(
     if (discovered) {
       const result = await requestModel(
         apiKey,
-        discovered,
+        { id: discovered, thinkingLevel: "LOW" },
         prompt,
         responseSchema
       );
